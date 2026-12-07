@@ -34,12 +34,15 @@ _LAN = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "1
 
 
 def private_lan(host: str) -> bool:
-    """A numeric private IPv4 LAN address (not loopback, link-local or public)."""
+    """A numeric private IPv4 LAN host address (not loopback, link-local, public,
+    or ending in .0 or .255)."""
     try:
         address = ipaddress.IPv4Address(host)
     except ValueError:
         return False
-    return str(address) == host and any(address in network for network in _LAN)
+    if str(address) != host or host.rsplit(".", 1)[1] in ("0", "255"):
+        return False  # network and broadcast addresses are never a console
+    return any(address in network for network in _LAN)
 
 
 class Refused(ValueError):

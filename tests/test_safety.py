@@ -151,6 +151,8 @@ def test_the_signed_identity_read_may_go_to_the_configured_lan_console():
         (encode_read("/?"), ("192.168.001.020", 2223), ("192.168.001.020", 2223)),
         (encode_read("/?"), ("wing.local", 2223), ("wing.local", 2223)),
         (encode_read("/?"), ("255.255.255.255", 2223), ("255.255.255.255", 2223)),
+        (encode_read("/?"), ("192.168.1.255", 2223), ("192.168.1.255", 2223)),  # broadcast
+        (encode_read("/?"), ("10.0.0.0", 2223), ("10.0.0.0", 2223)),  # network address
     ],
 )
 def test_everything_else_to_a_real_console_is_refused(packet, destination, configured):
