@@ -29,7 +29,7 @@ an optional `scopes` section and boolean mutes. The owner approved updating the
 synthetic profile to that shape. `snapshot.9` is no longer accepted. Real files
 are still refused; accepting them is a separate decision.
 
-## H3: Numeric response regeneration (open)
+## H3: Numeric response regeneration (answered 2026-12-07 for faders)
 
 The OSC examples show display/raw/value triples, but a JSON number by itself
 does not establish its normalised raw value. Options: regenerate only documented
@@ -39,6 +39,13 @@ cases only, with recorded replies preferred and unsupported values logged. No
 general float normalisation rule is selected. Follow-up: exact channel-1 examples
 -144.0/-1.0/3.0/4.0 are supported. The prior channel-1 0.0 assumption was removed
 because that printed example belongs to channel 2.
+
+Answer (owner, 2026-12-07): five printed fader examples across the V3.0.5-1 and
+V3.1.0 manuals (-3, -2, -1, +3 and +4 dB) all fit raw = (dB + 30) / 40. The
+replayer uses that line between -10 and +10 dB, for values with at most one
+decimal, display text with one decimal; -144 is "-oo"/0.0. It is an inference,
+not a stated formula. Other levels, and every other numeric leaf, stay silent.
+A live reply carries dB directly, so clients never need the conversion.
 
 ## WT-1: Review Wing Tools before snapshot comparison (answered 2026-11-21)
 
@@ -134,3 +141,19 @@ Recommendation: (b): planting stamps output `SYNTHETIC`, which would disguise
 real data, and the replayer serves identity on the network. Answer: the owner
 approved reading real files; implemented as (b). Format, model and firmware
 checks still apply.
+
+## H10 — Bus mute reply form (answered 2026-12-07)
+
+The manual prints a reply only for channel mutes (`,sfi`: text, float, 0/1).
+Its tables give bus mutes the same type (`I 0..1`, V3.0.5-1 p.49). Owner
+decision: the replayer answers `/bus/1/mute` to `/bus/16/mute` in the channel
+form, an assumption until a supervised read confirms it. Bus levels and names
+are served too (H3 for levels).
+
+## H11 — Localhost read client (released 2026-12-07)
+
+Owner release: a read client for identity and vetted single reads, localhost
+only. It crosses the same final gate, so it reaches numeric 127.0.0.1 only.
+The real-device allow-list stays empty until the owner signs specific entries
+(H4).
+

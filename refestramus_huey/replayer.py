@@ -1,4 +1,4 @@
-"""Synthetic localhost stand-in; no console client or state-changing operation."""
+"""Synthetic localhost stand-in; it changes nothing and answers vetted reads only."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import heapq
 import logging
 import math
 import random
+import re
 import select
 import socket
 import threading
@@ -28,27 +29,43 @@ from .safety import Refused, _Transport, check_request
 logger = logging.getLogger(__name__)
 
 
-def _regenerate_documented_value(address: str, value) -> bytes | None:
-    """Only complete conversions pinned by manual examples; H3 remains open.
+_BUS = r"/bus/(?:[1-9]|1[0-6])"
 
-    No general fader normalisation is guessed. Arbitrary JSON numeric leaves
-    are not evidence for a console display/raw/value triple.
+
+def fader_reply(value) -> tuple[str, float] | None:
+    """Display text and normalised raw value for a fader level in dB.
+
+    -144 is the printed -oo endpoint. Between -10 and +10 dB the raw value is
+    (dB + 30) / 40: owner decision H3, inferred from five printed examples
+    (-3, -2, -1, +3, +4 dB across the 3.0.5 and 3.1 manuals); no formula is
+    stated. Display text with one decimal, as printed. Anything else, including
+    values with more than one decimal, has no regenerated reply.
     """
-    if address == "/ch/1/name" and isinstance(value, str):
+    if type(value) not in (int, float):
+        return None
+    if value == -144:
+        return "-oo", 0.0
+    if -10 <= value <= 10 and round(value, 1) == value:
+        return f"{float(value):.1f}", (value + 30) / 40
+    return None
+
+
+def _regenerate_documented_value(address: str, value) -> bytes | None:
+    """Only conversions pinned by the manuals or by owner decisions H3, H6, H10.
+
+    Bus mutes use the printed channel-mute form (owner assumption H10: the
+    tables give both the same type). No other numeric leaf is regenerated.
+    """
+    if re.fullmatch(rf"(?:/ch/1|{_BUS})/name", address) and isinstance(value, str):
         return encode_reply(address, "s", (value,))
-    if address == "/ch/1/mute" and type(value) is int and value in (0, 1):
-        return encode_reply(address, "sfi", (str(value), float(value), value))
-    if address == "/ch/1/fdr" and type(value) in (int, float):
-        # Only this exact address's printed examples, manual pp21 and24.
-        # The 0.0/-2.0/-3.0 examples are channel 2; do not relabel them.
-        documented = {
-            -144.0: ("-oo", 0.0),
-            -1.0: ("-1.0", 0.725),
-            3.0: ("3.0", 0.825),
-            4.0: ("4.0", 0.85),
-        }
-        if value in documented:
-            display, raw = documented[value]
+    if re.fullmatch(rf"(?:/ch/1|{_BUS})/mute", address):
+        if type(value) is int and value in (0, 1):
+            return encode_reply(address, "sfi", (str(value), float(value), value))
+        return None
+    if re.fullmatch(rf"(?:/ch/1|{_BUS})/fdr", address):
+        reply = fader_reply(value)
+        if reply is not None:
+            display, raw = reply
             return encode_reply(address, "sff", (display, raw, float(value)))
     return None
 
@@ -78,16 +95,23 @@ def _responses(source: Snapshot | Capture) -> tuple[dict[bytes, bytes], dict[byt
         }
         modes = dict.fromkeys(replies, "regenerated")
         if isinstance(source, Snapshot):
-            channel = source.data["ae_data"].get("ch", {}).get("1", {})
-            if not isinstance(channel, dict):
-                raise FileError("Synthetic channel node must be an object")
-            values = {"/ch/1/" + key: value for key, value in channel.items()}
-            mute = values.get("/ch/1/mute")
-            if type(mute) is bool:
-                # Owner answer H6: snapshots store mute as true/false; the manual's
-                # OSC replies are 1/0. An assumption until a supervised read
-                # confirms it. Snapshots only: capture values are decoded OSC.
-                values["/ch/1/mute"] = int(mute)
+            nodes = {"/ch/1": source.data["ae_data"].get("ch", {}).get("1", {})}
+            buses = source.data["ae_data"].get("bus", {})
+            if not isinstance(buses, dict):
+                raise FileError("Synthetic bus node must be an object")
+            nodes.update({f"/bus/{n}": buses[str(n)] for n in range(1, 17) if str(n) in buses})
+            values = {}
+            for prefix, node in nodes.items():
+                if not isinstance(node, dict):
+                    raise FileError("Synthetic channel and bus nodes must be objects")
+                values.update({f"{prefix}/{key}": value for key, value in node.items()})
+                mute = values.get(f"{prefix}/mute")
+                if type(mute) is bool:
+                    # Owner answer H6: snapshots store mute as true/false; the
+                    # manual's OSC replies are 1/0. An assumption until a
+                    # supervised read confirms it. Snapshots only: capture
+                    # values are decoded OSC.
+                    values[f"{prefix}/mute"] = int(mute)
             exchanges, planted = [], set()
         else:
             values = source.data.get("values", {})

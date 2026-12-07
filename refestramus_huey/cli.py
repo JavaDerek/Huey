@@ -1,4 +1,5 @@
-"""Offline comparison, inspection, synthetic planting and localhost replay."""
+"""Offline comparison, inspection, synthetic planting, localhost replay and localhost reads."""
+
 from __future__ import annotations
 
 import argparse
@@ -7,6 +8,7 @@ import logging
 import time
 from pathlib import Path
 
+from .client import ConsoleClient, Unanswered
 from .compare import compare_snapshots
 from .files import FileError, Snapshot, load_capture, load_snapshot, plant, target_firmware
 from .replayer import Replayer
@@ -51,6 +53,13 @@ def main(argv: list[str] | None = None) -> int:
     replay.add_argument("--late-every", type=int, default=0)
     replay.add_argument("--late-delay", type=float, default=0)
     replay.add_argument("--duration", type=float, help="Stop after this many seconds")
+    for name, text in (("identity", "Read a console's identity"), ("read", "Read vetted values")):
+        reader = sub.add_parser(name, help=text + " (127.0.0.1 only until real entries are signed)")
+        reader.add_argument("--host", default="127.0.0.1", help="Must be numeric 127.0.0.1")
+        reader.add_argument("--port", type=int, required=True)
+        reader.add_argument("--timeout", type=float, default=0.5)
+        if name == "read":
+            reader.add_argument("addresses", nargs="+", metavar="ADDRESS")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
     try:
@@ -78,6 +87,30 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "plant":
             path = plant(args.file, args.pointer, json.loads(args.value), args.output)
             print(json.dumps({"output": str(path), "synthetic": True, "warning": _warning()}))
+        elif args.command in ("identity", "read"):
+            with ConsoleClient((args.host, args.port), timeout=args.timeout) as client:
+                if args.command == "identity":
+                    result = client.identity()
+                    if isinstance(result, Unanswered):
+                        print(json.dumps({"answered": False, "reason": result.reason}))
+                        return 4
+                    print(json.dumps({"answered": True, **result.__dict__}))
+                    return 0
+                missing = False
+                for address in args.addresses:
+                    reading = client.read(address)
+                    if isinstance(reading, Unanswered):
+                        missing = True
+                        line = {"address": address, "answered": False, "reason": reading.reason}
+                    else:
+                        line = {
+                            "address": address,
+                            "answered": True,
+                            "value": reading.value,
+                            "arguments": list(reading.arguments),
+                        }
+                    print(json.dumps(line, ensure_ascii=False))
+                return 4 if missing else 0
         else:
             if args.duration is not None and (
                 args.duration <= 0 or not args.duration < float("inf")

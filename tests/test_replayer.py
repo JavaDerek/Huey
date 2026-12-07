@@ -97,7 +97,7 @@ def test_known_allow_listed_but_missing_snapshot_value_is_silent_and_logged(clie
         assert server.counters["missed"] == 1
 
 
-@pytest.mark.parametrize("value", [-20.5, 0.0, -2.0, -3.0])
+@pytest.mark.parametrize("value", [-20.5, -10.5, 10.5, 1.25, -143.0])
 def test_unverified_float_regeneration_stays_silent_instead_of_guessing(client, tmp_path, value):
     output = tmp_path / "fader.snap"
     plant(FIXTURES / "synthetic.snap", "/ae_data/ch/1/fdr", value, output)
@@ -316,3 +316,52 @@ def test_boolean_mute_mapping_applies_to_snapshots_only(client, tmp_path):
         client.sendto(bytes.fromhex(VENDOR[2]["request"]), server.address)
         with pytest.raises(socket.timeout):
             client.recvfrom(32768)
+
+
+# H3 (owner decision): raw = (dB + 30) / 40 between -10 and +10 dB, inferred from
+# printed examples; these expected bytes are written out by hand.
+@pytest.mark.parametrize(
+    "value,display,raw",
+    [(0.0, "0.0", 0.75), (-2.0, "-2.0", 0.7), (-3.0, "-3.0", 0.675), (10, "10.0", 1.0),
+     (-10.0, "-10.0", 0.5)],
+)
+def test_fader_levels_follow_the_owner_approved_line(client, tmp_path, value, display, raw):
+    output = tmp_path / "fader.snap"
+    plant(FIXTURES / "synthetic.snap", "/ae_data/ch/1/fdr", value, output)
+    with Replayer(output) as server:
+        reply = parse_message(exchange(client, server.address, encode_read("/ch/1/fdr")))
+    assert reply.tags == "sff"
+    assert reply.arguments[0] == display
+    assert reply.arguments[1] == pytest.approx(raw)
+    assert reply.arguments[2] == value
+
+
+def test_bus_mute_level_and_name_are_served_from_the_snapshot(client, tmp_path):
+    """H10: bus mutes use the printed channel-mute form; H6 maps false to 0."""
+    data = json.loads((FIXTURES / "synthetic.snap").read_text())
+    data["ae_data"]["bus"]["1"]["fdr"] = 0.0
+    with_level = tmp_path / "level.snap"
+    with_level.write_text(json.dumps(data))
+    with Replayer(with_level) as server:
+        mute = exchange(client, server.address, encode_read("/bus/1/mute"))
+        level = parse_message(exchange(client, server.address, encode_read("/bus/1/fdr")))
+        name = parse_message(exchange(client, server.address, encode_read("/bus/1/name")))
+    assert mute == b"/bus/1/mute\0,sfi\0\0\0\0" + b"0\0\0\0" + bytes(4) + bytes(4)
+    assert level.arguments == ("0.0", 0.75, 0.0)
+    assert name.arguments == ("Synthetic bus",)
+    output = tmp_path / "muted.snap"
+    plant(FIXTURES / "synthetic.snap", "/ae_data/bus/1/mute", True, output)
+    with Replayer(output) as server:
+        reply = parse_message(exchange(client, server.address, encode_read("/bus/1/mute")))
+    assert reply.arguments == ("1", 1.0, 1)
+
+
+def test_unknown_bus_reads_are_missed_not_guessed(client):
+    with Replayer(FIXTURES / "synthetic.snap") as server:
+        client.sendto(encode_read("/bus/2/mute"), server.address)
+        with pytest.raises(socket.timeout):
+            client.recvfrom(32768)
+        client.sendto(encode_read("/bus/17/mute"), server.address)
+        with pytest.raises(socket.timeout):
+            client.recvfrom(32768)
+    assert server.counters["missed"] == 1 and server.counters["refused"] == 1

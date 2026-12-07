@@ -8,10 +8,322 @@
   "reply_rule": "H1: exact approved reply bytes for an approved read, to its originating localhost client only",
   "real_operations": [],
   "localhost_operations": [
-    {"operation": "discovery", "address": "WING?", "evidence": "protocol-evidence.md W3, manual p16"},
-    {"operation": "identity_read", "address": "/?", "reply_tags": "s", "evidence": "protocol-evidence.md W4, manual p20"},
-    {"operation": "value_read", "address": "/ch/1/mute", "reply_tags": "sfi", "evidence": "protocol-evidence.md W15, manual p21"},
-    {"operation": "value_read", "address": "/ch/1/fdr", "reply_tags": "sff", "evidence": "protocol-evidence.md W15, manual p21"},
-    {"operation": "value_read", "address": "/ch/1/name", "reply_tags": "s", "evidence": "manual channel table p48; synthetic string replay only"}
+    {
+      "operation": "discovery",
+      "address": "WING?",
+      "evidence": "protocol-evidence.md W3, manual p16"
+    },
+    {
+      "operation": "identity_read",
+      "address": "/?",
+      "reply_tags": "s",
+      "evidence": "protocol-evidence.md W4, manual p20"
+    },
+    {
+      "operation": "value_read",
+      "address": "/ch/1/mute",
+      "reply_tags": "sfi",
+      "evidence": "protocol-evidence.md W15, manual p21"
+    },
+    {
+      "operation": "value_read",
+      "address": "/ch/1/fdr",
+      "reply_tags": "sff",
+      "evidence": "protocol-evidence.md W15, manual p21"
+    },
+    {
+      "operation": "value_read",
+      "address": "/ch/1/name",
+      "reply_tags": "s",
+      "evidence": "manual channel table p48; synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/1/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/1/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/1/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/2/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/2/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/2/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/3/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/3/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/3/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/4/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/4/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/4/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/5/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/5/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/5/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/6/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/6/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/6/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/7/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/7/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/7/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/8/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/8/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/8/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/9/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/9/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/9/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/10/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/10/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/10/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/11/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/11/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/11/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/12/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/12/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/12/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/13/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/13/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/13/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/14/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/14/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/14/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/15/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/15/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/15/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/16/mute",
+      "reply_tags": "sfi",
+      "evidence": "manual V3.0.5-1 p49 (I 0..1); reply form as /ch/1/mute, owner assumption H10"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/16/fdr",
+      "reply_tags": "sff",
+      "evidence": "manual V3.0.5-1 p49 (F -144..10); reply form as /ch/1/fdr; raw values per H3"
+    },
+    {
+      "operation": "value_read",
+      "address": "/bus/16/name",
+      "reply_tags": "s",
+      "evidence": "manual V3.0.5-1 p49 (S 16 chars); synthetic string replay only"
+    }
   ]
 }

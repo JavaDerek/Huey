@@ -3,7 +3,7 @@
 **Feature directory**: `specs/001-wing-recorder`
 **Repository**: Huey (public, MIT). Distributed as `refestramus-huey`; see "Names" below.
 **Created**: 2026-11-21
-**Status**: Revised after red-team review, 2026-11-21. Tier A is released for an unattended build. Tiers B and C are held.
+**Status**: Revised after red-team review, 2026-11-21. Tier A is released. Tier B's read client is released for localhost only (owner, 2026-12-07); its real-device entries wait on sign-off. Tier C is held.
 **Input**: "See what a WING's setup is, compare two nights, and play a setup back later so software can be built and tested with no console in the room. Never change the console."
 
 Governed by the constitution. Facts are in `research.md`; rows are cited as W1, E1 and so on.

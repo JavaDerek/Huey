@@ -121,6 +121,37 @@ the built-in policy. Request rules require exact canonical bytes without tags or
 arguments; reply rules require exact approved bytes to the originating local client.
 The owner approved this directional distinction in QUESTIONS.md H1.
 
+## Reading values (localhost only)
+
+`ConsoleClient` reads a console's identity and single vetted values. Released
+for localhost only: it crosses the same final gate as the replayer, which
+reaches numeric 127.0.0.1 and nothing else, and the real-device allow-list is
+empty.
+
+```python
+from refestramus_huey import ConsoleClient, Replayer
+
+with Replayer("tests/fixtures/synthetic.snap") as stand_in:
+    with ConsoleClient(stand_in.address, timeout=0.5) as client:
+        print(client.identity())
+        print(client.read("/bus/1/mute").value)  # 0 or 1
+```
+
+```bash
+refestramus-huey identity --port 2223
+refestramus-huey read --port 2223 /bus/1/mute /bus/1/fdr
+```
+
+A read waits for the reply to that address only. A read that times out puts its
+address in a late-reply window: it is not asked again until the window passes,
+and a reply that arrives meanwhile is logged as late, never taken as an answer.
+Timeouts slow the client down, and each client has a request budget. Exit
+statuses: 0 answered, 4 no answer, 5 refused by the gate.
+
+The replayer serves channel 1 and buses 1 to 16: name, mute (H6, H10) and fader
+level (H3: raw = (dB + 30) / 40 between -10 and +10 dB, an owner-approved
+inference from five printed examples).
+
 ## Replay evidence and fault simulation
 
 `load_capture` reads a versioned synthetic exchange envelope containing identity,
@@ -130,7 +161,7 @@ native snapshots; it does not replace their state format. A `values` supplement
 can be planted using JSON Pointer; `planted_addresses` invalidates stale raw
 responses. Raw recorded bytes remain available as original evidence. Captures with multiple sittings remain readable as files, but the replayer
 refuses them rather than combining segments. Conflicting replies are also refused.
-No live recorder or console client is included.
+No live recorder is included; the read client is localhost-only.
 
 Recorded replies are returned byte for byte. Regenerated replies are logged as
 `regenerated`: they express this implementation's understanding, not observed
@@ -171,8 +202,9 @@ The [Wing Tools evaluation](specs/001-wing-recorder/wing-tools-evaluation.md) is
 written for owner review. Controlled synthetic-file testing needs a licensed
 hosted account or offline access and remains unrun. After reviewing that evidence,
 the owner released the independently designed local comparison on synthetic files.
-Live reads, discovery beyond localhost, tree walking, subscriptions, meters and
-every console write are held and have no command implementations.
+Reads from a real console, discovery beyond localhost, tree walking,
+subscriptions, meters and every console write are held; only the localhost read
+client exists.
 
 Real snapshot/capture files contain private names and configuration. Keep them
 private and out of repositories. Nothing here publishes a package, changes a

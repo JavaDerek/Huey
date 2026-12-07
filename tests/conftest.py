@@ -44,6 +44,10 @@ def localhost_and_independent_sender_audit(monkeypatch):
             caller = inspect.currentframe().f_back.f_globals.get("__name__", "")
             if caller.startswith("refestramus_huey"):
                 assert caller == "refestramus_huey.safety", "Network path outside final gate"
+                is_wing = data == b"WING?" or data.startswith(b"WING,")
+                if not is_wing and parse_message(data).tags is None:  # a client read request
+                    sent.append((bytes(data), destination))
+                    return super().sendto(data, *args)
                 request = (
                     b"WING?"
                     if data.startswith(b"WING,")
@@ -68,7 +72,10 @@ def localhost_and_independent_sender_audit(monkeypatch):
             continue
         decoded = parse_message(data)
         assert decoded.address in inventory["request_addresses"]
-        assert decoded.tags == inventory["reply_tags"][decoded.address]
+        if decoded.tags is None:
+            assert not decoded.arguments  # an address-only read request
+        else:
+            assert decoded.tags == inventory["reply_tags"][decoded.address]
 
 
 def test_no_other_package_network_send_path():
