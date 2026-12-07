@@ -85,3 +85,13 @@ read). H7: numbers compare by value and plant may switch whole/decimal form;
 supersedes C1. H8: only settings sections decide the comparison status;
 metadata and scopes are listed under `outside_settings`. Tests first; 200 tests
 pass, 90.18% coverage, Ruff check clean.
+
+## Real files readable — 2026-12-06
+
+Owner approved reading real snapshots. `inspect` and `compare` accept them;
+`plant` and `replay` stay synthetic-only (H9). Different serials warn. Tests
+first, with a hand-written stand-in (`unmarked.snap`) and an opt-in private
+test that asserts no values. 208 tests pass, 90.31% coverage, Ruff clean. On
+the owner's two private 3.0.5 exports: both load; the pair compares identical
+over 24,764 settings, with save time, location and scopes listed separately;
+a scratch copy with one bus mute flipped showed exactly that one difference.

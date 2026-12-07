@@ -16,8 +16,8 @@ from .safety import Refused
 def _warning() -> str:
     return (
         "Real console files contain private information and should not be published. "
-        "This build accepts synthetic fixtures only; compatibility with real files from "
-        f"firmware {target_firmware()} is unverified."
+        "Inspect and compare read real snapshots from firmware "
+        f"{target_firmware()}; plant and replay accept synthetic files only."
     )
 
 

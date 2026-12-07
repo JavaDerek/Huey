@@ -95,7 +95,7 @@ def test_warnings_name_the_configured_firmware(tmp_path, monkeypatch, capsys):
     path = _snapshot_with_firmware(tmp_path, "3.1.2")
     result = compare_snapshots(path, path)
     assert result.status == "identical"
-    assert any("firmware 3.1.2 is unverified" in w for w in result.warnings)
+    assert any("from firmware 3.1.2;" in w for w in result.warnings)
     assert not any(BUILD in w for w in result.warnings)
     assert main(["inspect", str(path)]) == 0
     warning = json.loads(capsys.readouterr().out)["warning"]

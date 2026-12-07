@@ -149,7 +149,7 @@ def test_incompatibility_precedes_every_ignore_without_comparing_values(pair, ke
 
 
 @pytest.mark.parametrize("updates", [
-    {"type": "snapshot.999"}, {"creator_sn": "REAL"}, {"creator_name": None},
+    {"type": "snapshot.999"}, {"creator_sn": None}, {"creator_name": None},
     {"ae_data": []}, {"creator_fw": "0.0.0"}, {"creator_model": "other"},
 ])
 def test_assumption_guard_not_widened_for_matching_invalid_profiles(pair, updates):
@@ -178,7 +178,7 @@ def test_object_order_unmatched_ignores_and_snapshot_object_defensive_copy(pair)
     assert result.ignored_count == 0
     result.before_identity["name"] = "mutated result"
     assert first.data == original
-    invalid = Snapshot({**first.data, "creator_sn": "REAL"})
+    invalid = Snapshot({**first.data, "creator_sn": None})
     with pytest.raises(FileError):
         compare_snapshots(invalid, first)
 

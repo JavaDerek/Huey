@@ -16,7 +16,7 @@ from .files import (
     _finite_values,
     _load,
     _tokens,
-    synthetic_snapshot_guard,
+    snapshot_guard,
     target_firmware,
 )
 
@@ -24,8 +24,9 @@ from .files import (
 def warnings_for_target() -> tuple[str, ...]:
     return (
         "Snapshots omit read-only objects; identical means saved settings only.",
-        f"Synthetic {SNAPSHOT_FORMAT} files only; compatibility with real files from "
-        f"firmware {target_firmware()} is unverified and they are not accepted yet.",
+        f"Format checks follow private {SNAPSHOT_FORMAT} exports from firmware "
+        f"{target_firmware()}; anything beyond them is unverified, and synthetic "
+        "fixtures are hand-written.",
         "Real console files contain private information and should not be published.",
     )
 
@@ -91,9 +92,9 @@ def _metadata(source: Path | str | Snapshot) -> Snapshot:
     if not isinstance(data, dict):
         raise FileError("Expected a snapshot object")
     _finite_values(data)
-    if data.get("type") != SNAPSHOT_FORMAT or data.get("creator_sn") != "SYNTHETIC":
-        raise FileError(f"Only known synthetic {SNAPSHOT_FORMAT} files may be inspected")
-    for key in ("creator_fw", "creator_model", "creator_name"):
+    if data.get("type") != SNAPSHOT_FORMAT:
+        raise FileError(f"Only {SNAPSHOT_FORMAT} files may be compared")
+    for key in ("creator_fw", "creator_model", "creator_name", "creator_sn"):
         if not isinstance(data.get(key), str):
             raise FileError(f"Snapshot {key} must be a string")
     for key in ("ae_data", "ce_data", "ae_globals", "ce_globals"):
@@ -208,6 +209,8 @@ def compare_snapshots(
     warnings = warnings_for_target()
     if left.identity["name"] != right.identity["name"]:
         warnings += ("Snapshot creator names differ; verify the intended sources.",)
+    if left.identity["serial"] != right.identity["serial"]:
+        warnings += ("Snapshot serial numbers differ; these may be different consoles.",)
     identity = {
         "before_identity": left.identity,
         "after_identity": right.identity,
@@ -225,7 +228,7 @@ def compare_snapshots(
             **identity,
         )
     for snapshot in (left, right):
-        synthetic_snapshot_guard(snapshot.data)
+        snapshot_guard(snapshot.data)
     previous, current = _terminals(left.data), _terminals(right.data)
     for pointer, (old, new) in _container_changes(left.data, right.data).items():
         for terminals, value in ((previous, old), (current, new)):

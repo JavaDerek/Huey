@@ -125,3 +125,12 @@ Recommendation: (b), so "no settings changed" is the plain answer for that case.
 Answer: (b). Only the settings sections decide the status and the counts;
 differences elsewhere are listed under `outside_settings`. Ignores apply to
 settings.
+
+## H9 — Reading real snapshots (answered 2026-12-06)
+
+Options: (a) keep refusing real files; (b) let `inspect` and `compare` read them,
+keeping `plant` and `replay` synthetic-only; (c) accept real files everywhere.
+Recommendation: (b): planting stamps output `SYNTHETIC`, which would disguise
+real data, and the replayer serves identity on the network. Answer: the owner
+approved reading real files; implemented as (b). Format, model and firmware
+checks still apply.

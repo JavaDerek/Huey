@@ -1,6 +1,7 @@
 """Native JSON file operations; no network access.
 
-The accepted format is isolated in synthetic_snapshot_guard. Its shape follows
+The accepted format is isolated in snapshot_guard; synthetic_snapshot_guard
+adds the SYNTHETIC marker for plant and replay. Its shape follows
 private exported evidence from WING Rack firmware 3.0.5 (snapshot.10, owner
 decision D16, 2026-12-06). Only synthetic files are accepted. The target firmware
 is a setting: REFESTRAMUS_HUEY_FIRMWARE, default DEFAULT_FIRMWARE.
@@ -143,13 +144,13 @@ def _lookup(data: dict, pointer: str) -> tuple[Any, str | int]:
         raise FileError(f"Unknown identifier {pointer}; nearest: {nearest}") from exc
 
 
-def synthetic_snapshot_guard(data: dict) -> None:
-    """Accept only synthetic snapshot.10 files for the target firmware and model.
+def snapshot_guard(data: dict) -> None:
+    """Accept snapshot.10 files for the target firmware and model, real or synthetic.
 
-    Refuse real files and every format/model/firmware outside this explicit
-    synthetic boundary. Native metadata and arbitrary JSON leaves stay intact.
-    The scopes section appears only in scene files saved with scope, so it is
-    optional, but must be an object when present.
+    Refuse every format/model/firmware outside this boundary. Native metadata
+    and arbitrary JSON leaves stay intact. The scopes section appears only in
+    scene files saved with scope, so it is optional, but must be an object
+    when present. Real files may be read (owner approval, 2026-12-06).
     """
     firmware = target_firmware()
     _finite_values(data)
@@ -157,12 +158,11 @@ def synthetic_snapshot_guard(data: dict) -> None:
         "type": SNAPSHOT_FORMAT,
         "creator_fw": firmware,
         "creator_model": "wing-rack",
-        "creator_sn": "SYNTHETIC",
     }
     if any(data.get(key) != value for key, value in expected.items()):
-        raise FileError(
-            f"Only synthetic {SNAPSHOT_FORMAT} / wing-rack / {firmware} is supported"
-        )
+        raise FileError(f"Only {SNAPSHOT_FORMAT} / wing-rack / {firmware} is supported")
+    if not isinstance(data.get("creator_sn"), str) or not data["creator_sn"]:
+        raise FileError("Snapshot creator_sn must be a non-empty string")
     if not isinstance(data.get("creator_name"), str):
         raise FileError("Missing snapshot creator_name")
     for section in ("ae_data", "ce_data", "ae_globals", "ce_globals"):
@@ -172,16 +172,30 @@ def synthetic_snapshot_guard(data: dict) -> None:
         raise FileError("Snapshot section scopes must be an object when present")
 
 
+def synthetic_snapshot_guard(data: dict) -> None:
+    """snapshot_guard plus the SYNTHETIC marker: for plant and the replayer.
+
+    Plant stamps its output SYNTHETIC and the replayer serves the file's identity,
+    so neither may take a real file.
+    """
+    snapshot_guard(data)
+    if data["creator_sn"] != "SYNTHETIC":
+        raise FileError("Plant and replay accept synthetic snapshots only, not real files")
+
+
 @dataclass(frozen=True)
 class Snapshot:
     data: dict
-    synthetic: bool = True
     assumed_compatibility: bool = True
+
+    @property
+    def synthetic(self) -> bool:
+        return self.data.get("creator_sn") == "SYNTHETIC"
 
     @property
     def identity(self) -> dict[str, str]:
         return {
-            "address": "127.0.0.1",
+            "address": "127.0.0.1" if self.synthetic else "",
             "name": self.data["creator_name"],
             "model": self.data["creator_model"],
             "serial": self.data["creator_sn"],
@@ -201,7 +215,7 @@ class Snapshot:
 
 def load_snapshot(path: Path | str) -> Snapshot:
     data = _load(path)
-    synthetic_snapshot_guard(data)
+    snapshot_guard(data)
     return Snapshot(data)
 
 

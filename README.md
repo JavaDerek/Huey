@@ -5,14 +5,22 @@ read-only UDP stand-in bound to **127.0.0.1**. Distribution and command:
 `refestramus-huey`; Python import: `refestramus_huey`. Python 3.10+, Linux, MIT.
 No runtime dependencies.
 
-This release accepts **synthetic files only**. Their shape follows native
+`inspect` and `compare` read **real snapshots** as well as synthetic ones (owner
+approval, 2026-12-06). `plant` and `replay` accept **synthetic files only**:
+plant stamps its output `SYNTHETIC`, which would disguise real data, and the
+replayer serves the file's identity. The accepted shape follows native
 snapshots exported from a WING Rack on firmware 3.0.5: format `snapshot.10`,
 `creator_fw` written as the full build string `3.0.5-0-g0c2b9d4a:release`,
 sections `ae_data`, `ce_data`, `ae_globals` and `ce_globals`, and a `scopes`
 section only when the scene was saved with scope. Mutes are JSON booleans.
 The real exports stay private; the fixtures were written by hand and contain no
-real values. Real files are refused (their serial is not `SYNTHETIC`), and
-`snapshot.9`, other formats, models and firmware strings are refused too.
+real values (`unmarked.snap` stands in for a real file: it only lacks the
+`SYNTHETIC` marker). `snapshot.9`, other formats, models and firmware strings
+are refused. Comparing files with different serial numbers warns that they may
+come from different consoles. Real files hold private information: keep them
+out of repositories. To check private exports locally, set
+`REFESTRAMUS_HUEY_PRIVATE_SNAPSHOTS` to their folder and run the tests; that
+test asserts no values.
 Different model/firmware metadata can be diagnosed as not comparable; matching
 unsupported profiles refuse. Snapshots omit read-only objects; saved settings
 are not the complete console state.

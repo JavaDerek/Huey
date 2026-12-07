@@ -94,7 +94,8 @@ def test_input_output_and_existing_record_never_overwritten(tmp_path):
         ("type", "snapshot.999"),
         ("creator_fw", "3.0.6"),
         ("creator_model", "unknown"),
-        ("creator_sn", "REAL"),
+        ("creator_sn", None),
+        ("creator_sn", ""),
         ("ae_data", []),
     ],
 )
@@ -126,9 +127,14 @@ def test_json_pointer_uses_rfc6901_escapes_and_rejects_bad_escape(tmp_path):
         snapshot.get("/ae_data/with~2slash/name")
 
 
-def test_every_snapshot_fixture_is_marked_synthetic():
+def test_every_snapshot_fixture_is_marked_synthetic_or_a_named_test_stand_in():
+    """No real export may become a fixture. unmarked.snap is hand-written."""
     for file in FIXTURE.parent.glob("*.snap"):
-        assert json.loads(file.read_text())["creator_sn"] == "SYNTHETIC"
+        serial = json.loads(file.read_text())["creator_sn"]
+        if file.name == "unmarked.snap":
+            assert serial == "TEST-SERIAL-0001"
+        else:
+            assert serial == "SYNTHETIC"
 
 
 def test_every_json_fixture_is_explicitly_marked_synthetic():
