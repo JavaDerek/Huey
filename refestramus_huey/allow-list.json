@@ -1,12 +1,24 @@
 {
   "schema_version": 1,
-  "scope": "synthetic-localhost-only",
+  "scope": "synthetic localhost operations, plus owner-signed real-console operations",
   "model": "wing-rack",
   "firmware": "3.1.2",
   "destination": "exact configured 127.0.0.1 endpoint; replies only to originating client",
   "argument_form": "none, omitted type tag, canonical encoded request only",
   "reply_rule": "H1: exact approved reply bytes for an approved read, to its originating localhost client only",
-  "real_operations": [],
+  "real_operations": [
+    {
+      "operation": "identity_read",
+      "address": "/?",
+      "reply_tags": "s",
+      "port": 2223,
+      "model": "wing-rack",
+      "firmware": "3.0.5-0-g0c2b9d4a:release",
+      "destination": "the single console address the caller configures; private IPv4 LAN addresses only",
+      "evidence": "WING Remote Protocols V3.0.5-1 p.18, exact example",
+      "sign_off": "owner, in writing, 2026-12-07: one identity read, retried at most once, at a supervised rehearsal"
+    }
+  ],
   "localhost_operations": [
     {
       "operation": "discovery",

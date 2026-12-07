@@ -157,3 +157,11 @@ only. It crosses the same final gate, so it reaches numeric 127.0.0.1 only.
 The real-device allow-list stays empty until the owner signs specific entries
 (H4).
 
+## H12 — First real-console operation (signed 2026-12-07)
+
+Owner sign-off, in writing: one identity read (`/?`), retried at most once, to
+the single console address set in the caller's configuration, private IPv4 LAN
+addresses only, at a supervised rehearsal with someone listening and the usual
+control apps connected. The address is configuration, not part of the
+allow-list. Nothing else is signed. The traffic budget (H4) stays open.
+

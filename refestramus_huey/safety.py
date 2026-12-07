@@ -1,11 +1,14 @@
 """Mandatory final send boundary, with separate request/reply rules (H1).
 
-Only exact configured numeric localhost endpoints are reachable. No runtime
-real-console entries exist. Caller predicates can only narrow this policy.
+Requests reach either the exact configured numeric localhost endpoint (the
+synthetic operations) or, for owner-signed real operations only, the exact
+configured private IPv4 LAN address on the console's OSC port. Replies go to
+localhost only. Caller predicates can only narrow this policy.
 """
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
 import re
@@ -24,6 +27,19 @@ _REPLY_TAGS = MappingProxyType(
         if "reply_tags" in op
     }
 )
+
+
+_REAL = MappingProxyType({op["address"]: op for op in _POLICY["real_operations"]})
+_LAN = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+
+
+def private_lan(host: str) -> bool:
+    """A numeric private IPv4 LAN address (not loopback, link-local or public)."""
+    try:
+        address = ipaddress.IPv4Address(host)
+    except ValueError:
+        return False
+    return str(address) == host and any(address in network for network in _LAN)
 
 
 class Refused(ValueError):
@@ -47,9 +63,11 @@ def check_request(
     configured: tuple[str, int],
 ) -> str:
     """Validate encoded bytes and destination, never caller intent."""
-    _endpoint(destination)
     if destination != configured:
-        raise Refused("Destination differs from configured localhost endpoint")
+        raise Refused("Destination differs from the configured endpoint")
+    if destination[0] != "127.0.0.1":
+        return _check_real(packet, destination)
+    _endpoint(destination)
     if packet == b"WING?":
         if "WING?" not in _ADDRESSES:
             raise Refused("Discovery has no allow-list entry")
@@ -69,6 +87,26 @@ def check_request(
     ):
         raise Refused("Not an exact allow-listed canonical read")
     return address
+
+
+def _check_real(packet: bytes, destination: tuple[str, int]) -> str:
+    """Owner-signed real-console operations only: exact address-only reads."""
+    if len(destination) != 2 or not private_lan(destination[0]):
+        raise Refused("Real consoles are reached only at a private IPv4 LAN address")
+    try:
+        message = parse_message(packet)
+    except MessageError as exc:
+        raise Refused(str(exc)) from exc
+    entry = _REAL.get(message.address)
+    if (
+        entry is None
+        or destination[1] != entry["port"]
+        or message.tags is not None
+        or message.arguments
+        or packet != encode_read(message.address)
+    ):
+        raise Refused("Not an owner-signed real-console read")
+    return message.address
 
 
 class _Transport:
@@ -101,6 +139,8 @@ class _Transport:
             if direction == "request":
                 check_request(packet, destination, configured=configured)
             else:
+                _endpoint(origin)
+                _endpoint(destination)
                 check_request(request, origin, configured=origin)
                 if destination != origin or self._approved.get(request) != packet:
                     raise Refused("Reply must match approved bytes and its originating client")

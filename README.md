@@ -116,17 +116,20 @@ It never resolves a hostname or binds/sends outside numeric 127.0.0.1. It answer
 only its fixed reviewed localhost operations: discovery, identity and channel 1
 name/mute/fader. Other requests are refused or logged as unavailable and silent.
 Every sent datagram crosses the mandatory final gate. The real-device allow-list
-is empty. An optional library `restriction(packet, destination)` can only narrow
+holds only the signed identity read. An optional library `restriction(packet, destination)` can only narrow
 the built-in policy. Request rules require exact canonical bytes without tags or
 arguments; reply rules require exact approved bytes to the originating local client.
 The owner approved this directional distinction in QUESTIONS.md H1.
 
 ## Reading values (localhost only)
 
-`ConsoleClient` reads a console's identity and single vetted values. Released
-for localhost only: it crosses the same final gate as the replayer, which
-reaches numeric 127.0.0.1 and nothing else, and the real-device allow-list is
-empty.
+`ConsoleClient` reads a console's identity and single vetted values. It crosses
+the same final gate as the replayer. On 127.0.0.1 it may use the synthetic
+operations. A real console is reachable at one configured private IPv4 LAN
+address (10/8, 172.16/12, 192.168/16) on port 2223, and only for owner-signed
+real operations. Today that is the identity read `/?` alone (owner sign-off,
+2026-12-07, for a supervised rehearsal). Discovery broadcasts, every other read
+and every write to a real console are refused.
 
 ```python
 from refestramus_huey import ConsoleClient, Replayer
@@ -202,9 +205,8 @@ The [Wing Tools evaluation](specs/001-wing-recorder/wing-tools-evaluation.md) is
 written for owner review. Controlled synthetic-file testing needs a licensed
 hosted account or offline access and remains unrun. After reviewing that evidence,
 the owner released the independently designed local comparison on synthetic files.
-Reads from a real console, discovery beyond localhost, tree walking,
-subscriptions, meters and every console write are held; only the localhost read
-client exists.
+Real-console reads other than the signed identity read, discovery beyond
+localhost, tree walking, subscriptions, meters and every console write are held.
 
 Real snapshot/capture files contain private names and configuration. Keep them
 private and out of repositories. Nothing here publishes a package, changes a

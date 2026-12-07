@@ -1,9 +1,9 @@
 """Read client for single vetted values (spec Story 5, Tier B).
 
-Released for localhost only (owner, 2026-12-07): every request crosses the same
-final gate as the replayer, and the gate reaches numeric 127.0.0.1 endpoints
-only. The real-device allow-list is empty, so this client cannot reach a
-console until the owner signs specific entries.
+Every request crosses the same final gate as the replayer. Localhost endpoints
+get the synthetic operations. A real console is reachable only at one
+configured private IPv4 LAN address, and only for the owner-signed real
+operations in ``allow-list.json`` (today: the identity read).
 
 Replies are matched to requests by address. A read that timed out leaves its
 address in a late-reply window: the address is not asked again until the window
@@ -19,7 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .osc import MessageError, encode_read, parse_message
-from .safety import _REPLY_TAGS, Refused, _Transport
+from .safety import _REPLY_TAGS, Refused, _Transport, private_lan
 
 LOCALHOST = "127.0.0.1"
 
@@ -82,8 +82,8 @@ class ConsoleClient:
         restriction=None,
         clock: Callable[[], float] = time.monotonic,
     ):
-        if endpoint[0] != LOCALHOST:
-            raise Refused("Only numeric 127.0.0.1 endpoints are allowed")
+        if endpoint[0] != LOCALHOST and not private_lan(endpoint[0]):
+            raise Refused("Only 127.0.0.1 or a private IPv4 LAN console address is allowed")
         if not (timeout > 0 and interval >= 0 and retries >= 0 and max_requests >= 1):
             raise ValueError("Invalid timeout, interval, retries or budget")
         self.endpoint = (endpoint[0], int(endpoint[1]))
@@ -108,7 +108,7 @@ class ConsoleClient:
     def open(self) -> ConsoleClient:
         if self._socket is None:
             sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            sock.bind((LOCALHOST, 0))
+            sock.bind((LOCALHOST if self.endpoint[0] == LOCALHOST else "0.0.0.0", 0))
             self._socket = sock
         return self
 

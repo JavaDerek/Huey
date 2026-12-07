@@ -131,3 +131,40 @@ def test_cli_identity_and_read(capsys):
         assert main(["read", "--port", port, "/*S"]) == 5
         assert main(["read", "--host", "192.0.2.1", "--port", port, "/bus/1/mute"]) == 5
     assert main(["identity", "--port", port, "--timeout", "0.05"]) == 4
+
+
+class FakeLanSocket:
+    """Stands in for a socket to a real console: records, never sends."""
+
+    def __init__(self):
+        self.sent = []
+
+    def sendto(self, data, destination):
+        self.sent.append((data, destination))
+        return len(data)
+
+    def settimeout(self, value):
+        pass
+
+    def recvfrom(self, size):
+
+        raise TimeoutError
+
+    def close(self):
+        pass
+
+
+def test_a_lan_console_gets_only_the_signed_identity_read():
+    client = ConsoleClient(("192.168.1.20", 2223), timeout=0.01, retries=1, late_window=0.0)
+    client._socket = FakeLanSocket()
+    assert isinstance(client.identity(), Unanswered)
+    assert client._socket.sent == [(b"/?\0\0", ("192.168.1.20", 2223))] * 2
+    with pytest.raises(Refused):
+        client.read("/bus/5/mute")
+    assert len(client._socket.sent) == 2
+
+
+@pytest.mark.parametrize("host", ["8.8.8.8", "wing.local", "169.254.3.3", "0.0.0.0"])
+def test_public_or_named_console_addresses_are_refused(host):
+    with pytest.raises(Refused):
+        ConsoleClient((host, 2223))

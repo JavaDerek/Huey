@@ -88,11 +88,13 @@ def test_reply_has_separate_rule_but_exact_source_destination_and_payload():
     assert len(sock.sent) == 1
 
 
-def test_runtime_real_allow_list_is_empty():
+def test_runtime_real_allow_list_is_only_the_signed_identity_read():
     policy = json.loads(
         (Path(__file__).parents[1] / "refestramus_huey/allow-list.json").read_text()
     )
-    assert policy["real_operations"] == INDEPENDENT["real_operations"] == []
+    real = [op["address"] for op in policy["real_operations"]]
+    assert real == INDEPENDENT["real_operations"] == ["/?"]
+    assert policy["real_operations"][0]["port"] == INDEPENDENT["real_port"]
     assert set(
         op["address"] for op in policy["localhost_operations"] if op["operation"] != "discovery"
     ) == set(INDEPENDENT["request_addresses"])
@@ -124,3 +126,43 @@ def test_discovery_is_not_a_policy_bypass(monkeypatch):
     monkeypatch.setattr(safety, "_ADDRESSES", frozenset())
     with pytest.raises(Refused):
         safety.check_request(b"WING?", DESTINATION, configured=DESTINATION)
+
+
+CONSOLE = ("192.168.1.20", 2223)
+
+
+def test_the_signed_identity_read_may_go_to_the_configured_lan_console():
+    assert check_request(encode_read("/?"), CONSOLE, configured=CONSOLE) == "/?"
+
+
+@pytest.mark.parametrize(
+    "packet,destination,configured",
+    [
+        (encode_read("/ch/1/mute"), CONSOLE, CONSOLE),  # synthetic-only read
+        (encode_read("/bus/5/mute"), CONSOLE, CONSOLE),
+        (b"WING?", CONSOLE, CONSOLE),  # no discovery to a real console
+        (encode_read("/*S"), CONSOLE, CONSOLE),
+        (encode_read("/?") + b",\0\0\0", CONSOLE, CONSOLE),
+        (encode_reply("/?", "s", ("x",)), CONSOLE, CONSOLE),
+        (encode_read("/?"), ("192.168.1.20", 2222), ("192.168.1.20", 2222)),  # wrong port
+        (encode_read("/?"), ("192.168.1.21", 2223), CONSOLE),  # not the configured console
+        (encode_read("/?"), ("8.8.8.8", 2223), ("8.8.8.8", 2223)),  # public address
+        (encode_read("/?"), ("169.254.1.1", 2223), ("169.254.1.1", 2223)),  # link-local
+        (encode_read("/?"), ("192.168.001.020", 2223), ("192.168.001.020", 2223)),
+        (encode_read("/?"), ("wing.local", 2223), ("wing.local", 2223)),
+        (encode_read("/?"), ("255.255.255.255", 2223), ("255.255.255.255", 2223)),
+    ],
+)
+def test_everything_else_to_a_real_console_is_refused(packet, destination, configured):
+    with pytest.raises(Refused):
+        check_request(packet, destination, configured=configured)
+
+
+def test_replies_never_go_to_a_real_console():
+    request = encode_read("/?")
+    reply = encode_reply("/?", "s", ("WING,1,2,3,4,5",))
+    transport = _Transport({request: reply})
+    sock = Sender()
+    with pytest.raises(Refused):
+        transport.send_reply(sock, request, reply, CONSOLE, origin=CONSOLE)
+    assert not sock.sent
