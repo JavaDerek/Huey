@@ -18,9 +18,9 @@ from .files import (
     FileError,
     Snapshot,
     _validate_capture,
-    assumed_snapshot_9_for_synthetic_3_1_2,
     load_capture,
     load_snapshot,
+    synthetic_snapshot_guard,
 )
 from .osc import MessageError, encode_read, encode_reply
 from .safety import Refused, _Transport, check_request
@@ -58,7 +58,7 @@ def _responses(source: Snapshot | Capture) -> tuple[dict[bytes, bytes], dict[byt
     # the same guard that file loading applies.
     if isinstance(source, Snapshot):
         source = Snapshot(copy.deepcopy(source.data))
-        assumed_snapshot_9_for_synthetic_3_1_2(source.data)
+        synthetic_snapshot_guard(source.data)
     else:
         source = Capture(copy.deepcopy(source.data))
         _validate_capture(source.data)

@@ -10,6 +10,12 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def default_target_firmware(monkeypatch):
+    """A developer's own setting must not change test results."""
+    monkeypatch.delenv("REFESTRAMUS_HUEY_FIRMWARE", raising=False)
+
+
+@pytest.fixture(autouse=True)
 def localhost_and_independent_sender_audit(monkeypatch):
     from refestramus_huey.osc import parse_message
 

@@ -51,3 +51,28 @@ Blocked/held:
 No real-device traffic, emulator run, package publication, visibility change,
 commit, push or pull request. No code or status file was written in the source
 specification repository.
+
+## Firmware setting — 2026-12-06
+
+Built: the accepted target firmware is now the `REFESTRAMUS_HUEY_FIRMWARE`
+setting, one exact version, default 3.1.2. The guard was renamed
+`assumed_snapshot_9_for_synthetic_target`; warnings name the configured version.
+Tests first: 14 new hand-written cases (default, override, malformed values,
+build suffix, capture identity, warnings, mismatch still not comparable).
+Verified: 179 tests pass, 90.08% coverage, Ruff check clean. Unchanged: format,
+model, synthetic-marker and safety checks; allow-list firmware stays tied to its
+evidence. Blocked: protocol evidence for any pinned earlier firmware needs the
+manual edition covering it; real-file compatibility is still H2.
+
+## Real-format profile — 2026-12-06
+
+Two private native exports from the owner's WING Rack on firmware 3.0.5 were
+examined locally; they stay private and none of their content is in this
+repository. Built (owner approved): the synthetic profile now follows them:
+`snapshot.10`, the full `creator_fw` build string as the default target,
+optional `scopes`, boolean mutes. `snapshot.9` is refused. Tests first: fixtures
+rewritten by hand, new cases for the optional scopes section, the old format,
+the build-string setting and a same-scene/different-save pair. 188 tests pass,
+90.07% coverage, Ruff check clean. The real export is still refused, only on
+its serial marker. Open: H6 (mute replies from boolean snapshots, now silent),
+H7 (integer/float by value), H8 (default comparison scope).

@@ -24,16 +24,16 @@ def test_inspect_prints_assumption_and_privacy(capsys):
 
 def test_cli_plant_then_inspect_pointer(tmp_path, capsys):
     path = tmp_path / "planted.snap"
-    assert main(["plant", str(FIXTURE), "/ae_data/ch/1/mute", "0", str(path)]) == 0
+    assert main(["plant", str(FIXTURE), "/ae_data/ch/1/mute", "false", str(path)]) == 0
     capsys.readouterr()
     assert main(["inspect", str(path), "--pointer", "/ae_data/ch/1/mute"]) == 0
-    assert json.loads(capsys.readouterr().out)["value"] == 0
+    assert json.loads(capsys.readouterr().out)["value"] is False
 
 
 def test_cli_refuses_bad_file_value_or_network_bind(tmp_path):
     assert main(["inspect", str(tmp_path / "missing.snap")]) == 6
     assert (
-        main(["plant", str(FIXTURE), "/ae_data/ch/1/mute", "true", str(tmp_path / "out.snap")]) == 6
+        main(["plant", str(FIXTURE), "/ae_data/ch/1/mute", "1", str(tmp_path / "out.snap")]) == 6
     )
     assert main(["replay", str(FIXTURE), "--host", "0.0.0.0", "--duration", "0.01"]) == 6
 
@@ -63,7 +63,7 @@ def test_compare_cli_statuses_ignores_and_public_api(tmp_path, capsys):
     output = json.loads(capsys.readouterr().out)
     assert output["status"] == "identical"
     changed = tmp_path / "changed.snap"
-    plant(FIXTURE, "/ae_data/ch/1/mute", 0, changed)
+    plant(FIXTURE, "/ae_data/ch/1/mute", False, changed)
     assert main(["compare", str(FIXTURE), str(changed)]) == 1
     assert json.loads(capsys.readouterr().out)["status"] == "different"
     assert main([
@@ -84,12 +84,12 @@ def test_compare_cli_statuses_ignores_and_public_api(tmp_path, capsys):
 def test_compare_cli_approved_numeric_and_all_ignored_rules(tmp_path, capsys, caplog):
     after = tmp_path / "numeric.snap"
     data = json.loads(FIXTURE.read_text())
-    data["ae_data"]["ch"]["1"]["mute"] = 1.0
+    data["ae_data"]["ch"]["1"]["fdr"] = -144
     after.write_text(json.dumps(data))
     assert main(["compare", str(FIXTURE), str(after)]) == 1
     output = json.loads(capsys.readouterr().out)
     assert output["differences"] == [
-        {"identifier": "/ae_data/ch/1/mute", "kind": "changed", "before": 1, "after": 1.0}
+        {"identifier": "/ae_data/ch/1/fdr", "kind": "changed", "before": -144.0, "after": -144}
     ]
     assert main(["compare", str(FIXTURE), str(after), "--ignore-pattern", "*"]) == 6
     assert capsys.readouterr().out == ""

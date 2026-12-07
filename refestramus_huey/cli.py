@@ -8,18 +8,25 @@ import time
 from pathlib import Path
 
 from .compare import compare_snapshots
-from .files import FileError, Snapshot, load_capture, load_snapshot, plant
+from .files import FileError, Snapshot, load_capture, load_snapshot, plant, target_firmware
 from .replayer import Replayer
 from .safety import Refused
 
-WARNING = (
-    "Real console files contain private information and should not be published. "
-    "This build accepts synthetic fixtures only; actual firmware 3.1.2 compatibility is unverified."
-)
+
+def _warning() -> str:
+    return (
+        "Real console files contain private information and should not be published. "
+        "This build accepts synthetic fixtures only; compatibility with real files from "
+        f"firmware {target_firmware()} is unverified."
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Target firmware: set REFESTRAMUS_HUEY_FIRMWARE to an exact version "
+        "(default 3.0.5-0-g0c2b9d4a:release, as the console writes it).",
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     inspect = sub.add_parser("inspect", help="Read a supported synthetic file")
     inspect.add_argument("file", type=Path)
@@ -54,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
             output = {
                 "synthetic": file.synthetic,
                 "identity": file.identity,
-                "warning": WARNING,
+                "warning": _warning(),
                 "assumed_compatibility": isinstance(file, Snapshot),
             }
             if args.pointer is not None:
@@ -70,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
             return result.exit_code
         elif args.command == "plant":
             path = plant(args.file, args.pointer, json.loads(args.value), args.output)
-            print(json.dumps({"output": str(path), "synthetic": True, "warning": WARNING}))
+            print(json.dumps({"output": str(path), "synthetic": True, "warning": _warning()}))
         else:
             if args.duration is not None and (
                 args.duration <= 0 or not args.duration < float("inf")
@@ -92,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
                             "osc": server.address,
                             "discovery": server.discovery_address,
                             "synthetic": True,
-                            "warning": WARNING,
+                            "warning": _warning(),
                         }
                     ),
                     flush=True,

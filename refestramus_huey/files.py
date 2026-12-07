@@ -1,7 +1,9 @@
 """Native JSON file operations; no network access.
 
-Latest-format compatibility is deliberately isolated in
-assumed_snapshot_9_for_synthetic_3_1_2 (owner answer H2).
+The accepted format is isolated in synthetic_snapshot_guard. Its shape follows
+private exported evidence from WING Rack firmware 3.0.5 (snapshot.10, owner
+decision D16, 2026-12-06). Only synthetic files are accepted. The target firmware
+is a setting: REFESTRAMUS_HUEY_FIRMWARE, default DEFAULT_FIRMWARE.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ import difflib
 import hashlib
 import json
 import math
+import os
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -22,6 +25,29 @@ from .osc import parse_message
 
 class FileError(ValueError):
     """Unusable or unverified file, identifier, or planted value."""
+
+
+FIRMWARE_SETTING = "REFESTRAMUS_HUEY_FIRMWARE"
+DEFAULT_FIRMWARE = "3.0.5-0-g0c2b9d4a:release"
+SNAPSHOT_FORMAT = "snapshot.10"
+_FIRMWARE = re.compile(r"[0-9]+(?:\.[0-9]+){1,3}(?:-[0-9A-Za-z]+)*(?::[A-Za-z]+)?")
+
+
+def target_firmware() -> str:
+    """The one exact firmware version synthetic files must carry.
+
+    Read on every call from REFESTRAMUS_HUEY_FIRMWARE; DEFAULT_FIRMWARE when unset.
+    It is an exact version, never a range or the word "latest", and it only selects
+    which metadata is accepted. Format, model and provenance checks are unchanged.
+    """
+    value = os.environ.get(FIRMWARE_SETTING)
+    if value is None:
+        return DEFAULT_FIRMWARE
+    if not _FIRMWARE.fullmatch(value):
+        raise FileError(
+            f"{FIRMWARE_SETTING} must be one exact version, such as {DEFAULT_FIRMWARE}"
+        )
+    return value
 
 
 def _unique(pairs: list[tuple[str, Any]]) -> dict:
@@ -117,26 +143,33 @@ def _lookup(data: dict, pointer: str) -> tuple[Any, str | int]:
         raise FileError(f"Unknown identifier {pointer}; nearest: {nearest}") from exc
 
 
-def assumed_snapshot_9_for_synthetic_3_1_2(data: dict) -> None:
-    """Approved H2 assumption, not evidence of a real 3.1.2 file schema.
+def synthetic_snapshot_guard(data: dict) -> None:
+    """Accept only synthetic snapshot.10 files for the target firmware and model.
 
     Refuse real files and every format/model/firmware outside this explicit
     synthetic boundary. Native metadata and arbitrary JSON leaves stay intact.
+    The scopes section appears only in scene files saved with scope, so it is
+    optional, but must be an object when present.
     """
+    firmware = target_firmware()
     _finite_values(data)
     expected = {
-        "type": "snapshot.9",
-        "creator_fw": "3.1.2",
+        "type": SNAPSHOT_FORMAT,
+        "creator_fw": firmware,
         "creator_model": "wing-rack",
         "creator_sn": "SYNTHETIC",
     }
     if any(data.get(key) != value for key, value in expected.items()):
-        raise FileError("Only assumed synthetic snapshot.9 / wing-rack / 3.1.2 is supported")
+        raise FileError(
+            f"Only synthetic {SNAPSHOT_FORMAT} / wing-rack / {firmware} is supported"
+        )
     if not isinstance(data.get("creator_name"), str):
         raise FileError("Missing snapshot creator_name")
-    for section in ("ae_data", "ce_data", "ae_globals", "ce_globals", "scopes"):
+    for section in ("ae_data", "ce_data", "ae_globals", "ce_globals"):
         if not isinstance(data.get(section), dict):
             raise FileError(f"Snapshot section {section} must be an object")
+    if "scopes" in data and not isinstance(data["scopes"], dict):
+        raise FileError("Snapshot section scopes must be an object when present")
 
 
 @dataclass(frozen=True)
@@ -168,7 +201,7 @@ class Snapshot:
 
 def load_snapshot(path: Path | str) -> Snapshot:
     data = _load(path)
-    assumed_snapshot_9_for_synthetic_3_1_2(data)
+    synthetic_snapshot_guard(data)
     return Snapshot(data)
 
 
@@ -201,7 +234,7 @@ def _validate_capture(data: dict) -> None:
         if (
             identity["address"] != "127.0.0.1"
             or identity["model"] != "wing-rack"
-            or identity["firmware"] != "3.1.2"
+            or identity["firmware"] != target_firmware()
             or identity["serial"] != "SYNTHETIC"
         ):
             raise ValueError("Capture must identify the synthetic localhost target")
@@ -276,7 +309,7 @@ def plant(source: Path | str, pointer: str, value: Any, output: Path | str) -> P
         if len(tokens) != 2 or tokens[0] != "values":
             raise FileError("Capture planting changes scalar /values leaves only")
     else:
-        assumed_snapshot_9_for_synthetic_3_1_2(data)
+        synthetic_snapshot_guard(data)
         if pointer == "/creator_sn":
             raise FileError("Plant cannot change the required synthetic provenance marker")
     parent, key = _lookup(data, pointer)

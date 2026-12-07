@@ -4,26 +4,30 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
 from .files import (
+    SNAPSHOT_FORMAT,
     FileError,
     Snapshot,
     _finite_values,
     _load,
     _tokens,
-    assumed_snapshot_9_for_synthetic_3_1_2,
+    synthetic_snapshot_guard,
+    target_firmware,
 )
 
-WARNINGS = (
-    "Snapshots omit read-only objects; identical means saved settings only.",
-    "Synthetic snapshot.9 compatibility is assumed; actual firmware 3.1.2 compatibility "
-    "is unverified.",
-    "Real console files contain private information and should not be published.",
-)
+
+def warnings_for_target() -> tuple[str, ...]:
+    return (
+        "Snapshots omit read-only objects; identical means saved settings only.",
+        f"Synthetic {SNAPSHOT_FORMAT} files only; compatibility with real files from "
+        f"firmware {target_firmware()} is unverified and they are not accepted yet.",
+        "Real console files contain private information and should not be published.",
+    )
 
 
 @dataclass(frozen=True)
@@ -52,7 +56,7 @@ class ComparisonResult:
     after_identity: dict[str, str]
     ignore: tuple[str, ...]
     ignore_patterns: tuple[str, ...]
-    warnings: tuple[str, ...] = WARNINGS
+    warnings: tuple[str, ...] = field(default_factory=warnings_for_target)
     reason: str | None = None
 
     @property
@@ -85,14 +89,16 @@ def _metadata(source: Path | str | Snapshot) -> Snapshot:
     if not isinstance(data, dict):
         raise FileError("Expected a snapshot object")
     _finite_values(data)
-    if data.get("type") != "snapshot.9" or data.get("creator_sn") != "SYNTHETIC":
-        raise FileError("Only known synthetic snapshot.9 files may be inspected")
+    if data.get("type") != SNAPSHOT_FORMAT or data.get("creator_sn") != "SYNTHETIC":
+        raise FileError(f"Only known synthetic {SNAPSHOT_FORMAT} files may be inspected")
     for key in ("creator_fw", "creator_model", "creator_name"):
         if not isinstance(data.get(key), str):
             raise FileError(f"Snapshot {key} must be a string")
-    for key in ("ae_data", "ce_data", "ae_globals", "ce_globals", "scopes"):
+    for key in ("ae_data", "ce_data", "ae_globals", "ce_globals"):
         if not isinstance(data.get(key), dict):
             raise FileError(f"Snapshot section {key} must be an object")
+    if "scopes" in data and not isinstance(data["scopes"], dict):
+        raise FileError("Snapshot section scopes must be an object when present")
     return Snapshot(data)
 
 
@@ -160,7 +166,7 @@ def compare_snapshots(
     patterns = _strings(ignore_patterns, "ignore_patterns")
     for pointer in exact:
         _tokens(pointer)
-    warnings = WARNINGS
+    warnings = warnings_for_target()
     if left.identity["name"] != right.identity["name"]:
         warnings += ("Snapshot creator names differ; verify the intended sources.",)
     identity = {
@@ -180,7 +186,7 @@ def compare_snapshots(
             **identity,
         )
     for snapshot in (left, right):
-        assumed_snapshot_9_for_synthetic_3_1_2(snapshot.data)
+        synthetic_snapshot_guard(snapshot.data)
     previous, current = _terminals(left.data), _terminals(right.data)
     for pointer, (old, new) in _container_changes(left.data, right.data).items():
         for terminals, value in ((previous, old), (current, new)):

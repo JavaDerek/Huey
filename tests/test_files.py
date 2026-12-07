@@ -9,13 +9,33 @@ from refestramus_huey.files import FileError, load_snapshot, plant
 FIXTURE = Path(__file__).parent / "fixtures/synthetic.snap"
 
 
-def test_assumed_snapshot_9_compatibility_with_synthetic_3_1_2_metadata():
+def test_synthetic_snapshot_10_with_3_0_5_build_metadata():
     snapshot = load_snapshot(FIXTURE)
     assert snapshot.synthetic
     assert snapshot.assumed_compatibility
-    assert snapshot.get("/ae_data/ch/1/mute") == 1
-    assert snapshot.identity["firmware"] == "3.1.2"
+    assert snapshot.get("/ae_data/ch/1/mute") is True
+    assert snapshot.identity["firmware"] == "3.0.5-0-g0c2b9d4a:release"
     assert "/ae_data/ch/1/name" in snapshot.identifiers
+
+
+def test_scopes_section_is_optional_but_must_be_an_object(tmp_path):
+    assert "scopes" not in load_snapshot(FIXTURE).data
+    assert load_snapshot(FIXTURE.parent / "synthetic-scoped.snap").get("/scopes/ch") == "+"
+    data = json.loads(FIXTURE.read_text())
+    data["scopes"] = []
+    path = tmp_path / "bad-scopes.snap"
+    path.write_text(json.dumps(data))
+    with pytest.raises(FileError, match="scopes"):
+        load_snapshot(path)
+
+
+def test_older_assumed_snapshot_9_format_is_refused(tmp_path):
+    data = json.loads(FIXTURE.read_text())
+    data["type"] = "snapshot.9"
+    path = tmp_path / "old.snap"
+    path.write_text(json.dumps(data))
+    with pytest.raises(FileError, match="snapshot.10"):
+        load_snapshot(path)
 
 
 def test_plant_changes_existing_value_only_and_records_provenance_without_network(
@@ -26,21 +46,21 @@ def test_plant_changes_existing_value_only_and_records_provenance_without_networ
 
     monkeypatch.setattr(socket, "socket", forbidden)
     output = tmp_path / "planted.snap"
-    plant(FIXTURE, "/ae_data/ch/1/mute", 0, output)
+    plant(FIXTURE, "/ae_data/ch/1/mute", False, output)
     original = json.loads(FIXTURE.read_text())
     expected = json.loads(FIXTURE.read_text())
-    expected["ae_data"]["ch"]["1"]["mute"] = 0
+    expected["ae_data"]["ch"]["1"]["mute"] = False
     assert json.loads(output.read_text()) == expected
     assert json.loads(FIXTURE.read_text()) == original
-    assert load_snapshot(output).get("/ae_data/ch/1/mute") == 0
+    assert load_snapshot(output).get("/ae_data/ch/1/mute") is False
     record = json.loads(output.with_name(output.name + ".plant.json").read_text())
     assert record["synthetic"] is True
-    assert record["changes"] == [{"pointer": "/ae_data/ch/1/mute", "old": 1, "new": 0}]
+    assert record["changes"] == [{"pointer": "/ae_data/ch/1/mute", "old": True, "new": False}]
     assert len(record["source_sha256"]) == 64
     assert output.read_text().endswith("\n")
 
 
-@pytest.mark.parametrize("value", [True, "0", 0.0, None, {}, []])
+@pytest.mark.parametrize("value", [1, 0, "false", 0.0, None, {}, []])
 def test_plant_refuses_wrong_json_type(value, tmp_path):
     with pytest.raises(FileError, match="type"):
         plant(FIXTURE, "/ae_data/ch/1/mute", value, tmp_path / "out.snap")
@@ -53,17 +73,17 @@ def test_unknown_pointer_suggests_near_existing_identifiers(tmp_path):
 
 def test_input_output_and_existing_record_never_overwritten(tmp_path):
     with pytest.raises(FileError):
-        plant(FIXTURE, "/ae_data/ch/1/mute", 0, FIXTURE)
+        plant(FIXTURE, "/ae_data/ch/1/mute", False, FIXTURE)
     output = tmp_path / "out.snap"
     output.write_text("existing")
     with pytest.raises(FileError):
-        plant(FIXTURE, "/ae_data/ch/1/mute", 0, output)
+        plant(FIXTURE, "/ae_data/ch/1/mute", False, output)
     assert output.read_text() == "existing"
     output.unlink()
     record = output.with_name(output.name + ".plant.json")
     record.write_text("existing record")
     with pytest.raises(FileError):
-        plant(FIXTURE, "/ae_data/ch/1/mute", 0, output)
+        plant(FIXTURE, "/ae_data/ch/1/mute", False, output)
     assert not output.exists()
     assert record.read_text() == "existing record"
 

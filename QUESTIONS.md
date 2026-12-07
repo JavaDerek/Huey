@@ -22,6 +22,13 @@ assumption. Only synthetic snapshot.9 inputs with target metadata 3.1.2 are
 accepted by the assumed-compatibility boundary; real/current-format compatibility
 is still Unknown and unclaimed.
 
+Follow-up, 2026-12-06: the owner pinned the target console to its installed
+firmware 3.0.5 and supplied two private native exports from it. They show
+`snapshot.10`, `creator_fw` as the full build string `3.0.5-0-g0c2b9d4a:release`,
+an optional `scopes` section and boolean mutes. The owner approved updating the
+synthetic profile to that shape. `snapshot.9` is no longer accepted. Real files
+are still refused; accepting them is a separate decision.
+
 ## H3: Numeric response regeneration (open)
 
 The OSC examples show display/raw/value triples, but a JSON number by itself
@@ -77,3 +84,35 @@ zero compared and an explicit ignored count. Recommendation: refuse, avoiding a
 success assertion without compared evidence. Answer: owner accepted the
 recommendation. Raise FileError with a clear nothing-left-to-compare message;
 CLI returns the existing file/validation failure status 6, never identical.
+
+## H6 — Boolean mute in snapshots versus OSC mute replies (open, 2026-12-06)
+
+Real 3.0.5 snapshots store `mute` as `true`/`false`. The manual's OSC example
+reply for `/ch/1/mute` is `sfi` with `"1"`, `1.0`, `1`. No document read so far
+links the two. The replayer therefore no longer regenerates a mute reply from a
+snapshot; it stays silent and logs, as for other undocumented conversions.
+Recorded captures still replay their mute replies. Options: (a) map `true` to
+the documented `1` reply and `false` to `0`, as a named assumption until a
+supervised read confirms it; (b) wait for the 3.0.5 manual or a supervised read.
+Recommendation: (a), because both directions are printed in the manual and the
+mapping is the obvious one, marked as an assumption until confirmed on the rig.
+
+## H7 — Numbers change JSON type with their value (open, 2026-12-06)
+
+In the real 3.0.5 exports, faders read `-0.200000763` (float) on one channel and
+`0` or `-144` (integer) on others. The console appears to drop `.0` from whole
+numbers. Under C1, `0` and `0.0` compare as different, and `plant` requires the
+same JSON type, so it cannot plant `-20.5` into a fader saved as `-144`. Options:
+(a) keep C1 and the plant rule (exact representation); (b) compare numbers by
+value, and let `plant` swap between integer and float for numeric leaves.
+Recommendation: (b). A fader moved from -0.5 to 0 is a real change; one saved as
+`0` against `0.0` is not, and real files will produce exactly that.
+
+## H8 — Default comparison scope (open, 2026-12-06)
+
+Two saves of one scene in the real exports differ only in `created`,
+`active_scene` and an added `scopes` section. Today Huey reports those as
+differences unless ignored (README shows how). Options: (a) keep comparing the
+whole file; (b) compare settings sections only by default (`ae_data`, `ce_data`,
+`ae_globals`, `ce_globals`) and show metadata and scopes separately.
+Recommendation: (b), so "no settings changed" is the plain answer for that case.

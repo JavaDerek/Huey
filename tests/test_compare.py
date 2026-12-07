@@ -1,4 +1,4 @@
-"""Hand-written Story 1 oracles; assumed synthetic 3.1.2 profile only."""
+"""Hand-written Story 1 oracles; synthetic snapshot.10 / 3.0.5 build profile only."""
 
 import copy
 import json
@@ -58,7 +58,7 @@ def test_assumed_identical_is_offline_pure_and_warns(pair, monkeypatch):
 def test_assumed_planted_changes_exactly_match_hand_written_oracle(tmp_path, count):
     changes = [
         ("/ae_data/ch/1/name", "Synthetic channel", "Changed channel"),
-        ("/ae_data/ch/1/mute", 1, 0),
+        ("/ae_data/ch/1/mute", True, False),
         ("/ae_data/ch/1/fdr", -144.0, -12.0),
     ]
     source = FIXTURE
@@ -240,3 +240,22 @@ def test_snapshot_object_cannot_bypass_json_validation(value):
     invalid = Snapshot({**before.data, "ae_data": value})
     with pytest.raises(FileError):
         compare_snapshots(before, invalid)
+
+
+def test_same_settings_saved_with_scopes_differ_only_in_metadata_and_scopes():
+    """Mirrors a real pair: one scene saved twice, the second time with scopes."""
+    scoped = FIXTURE.parent / "synthetic-scoped.snap"
+    result = compare_snapshots(FIXTURE, scoped)
+    assert result.status == "different"
+    assert entries(result) == [
+        {"identifier": "/active_scene", "kind": "changed",
+         "before": "I:/synthetic.snap", "after": "U:/synthetic.snap"},
+        {"identifier": "/created", "kind": "changed",
+         "before": "2026-12-06 00:00:00", "after": "2026-12-06 00:00:17"},
+        {"identifier": "/scopes/bus", "kind": "added", "after": "+"},
+        {"identifier": "/scopes/ch", "kind": "added", "after": "+"},
+    ]
+    settings_only = compare_snapshots(
+        FIXTURE, scoped, ignore=["/active_scene", "/created"], ignore_patterns=["/scopes/*"]
+    )
+    assert settings_only.status == "identical"

@@ -37,24 +37,21 @@ def test_exact_recorded_replies_against_independent_plain_socket_client(
                 row["reply"]
             )
         identity = exchange(client, server.discovery_address, b"WING?")
-        assert identity == b"WING,127.0.0.1,Synthetic,wing-rack,SYNTHETIC,3.1.2"
+        assert identity == b"WING,127.0.0.1,Synthetic,wing-rack,SYNTHETIC,3.0.5-0-g0c2b9d4a:release"
     assert len(localhost_and_independent_sender_audit) == 4
     assert server.counters["recorded"] == 3
     assert len(server.audit) == 4
     assert not server.running
 
 
-def test_assumed_snapshot_regenerates_documented_mute_fader_and_string_reads(client):
+def test_snapshot_regenerates_documented_fader_and_string_reads(client):
     with Replayer(FIXTURES / "synthetic.snap") as server:
         assert exchange(
             client, server.address, bytes.fromhex(VENDOR[1]["request"])
         ) == bytes.fromhex(VENDOR[1]["reply"])
-        assert exchange(
-            client, server.address, bytes.fromhex(VENDOR[2]["request"])
-        ) == bytes.fromhex(VENDOR[2]["reply"])
         name = exchange(client, server.address, encode_read("/ch/1/name"))
         assert parse_message(name).arguments == ("Synthetic channel",)
-        assert server.counters["regenerated"] == 3
+        assert server.counters["regenerated"] == 2
         assert all(e["mode"] == "regenerated" for e in server.events if e["event"] == "scheduled")
 
 
@@ -294,3 +291,14 @@ def test_discovery_identity_refuses_ambiguous_comma_fields(tmp_path):
     file.write_text(json.dumps(data))
     with pytest.raises(FileError, match="identity"):
         Replayer(file)
+
+
+def test_boolean_snapshot_mute_stays_silent_until_its_osc_form_is_evidenced(client):
+    """Snapshots store mute as true/false; the manual's OSC reply is "sfi" 0/1.
+
+    No document links the two, so nothing is guessed (QUESTIONS.md H6).
+    """
+    with Replayer(FIXTURES / "synthetic.snap") as server:
+        client.sendto(bytes.fromhex(VENDOR[2]["request"]), server.address)
+        with pytest.raises(socket.timeout):
+            client.recvfrom(32768)

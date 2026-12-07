@@ -12,6 +12,7 @@ What this means in practice:
 - Beta and pre-release versions do not count.
 - Before any traffic goes to a real device, a person confirms the installed version equals the recorded number. If it does not, the device is updated by a person first, or the evidence is redone for the newer number. Nothing is sent on the strength of "close enough".
 - If the latest firmware is newer than the newest protocol document, the document is not evidence for it. Record the gap as Unknown; do not assume nothing changed.
+- Exception, decided by the owner, 2026-12-06: when updating a device to the latest release is shown to break something it depends on, the owner may pin the installed version instead. The build then targets that exact version, and the latest release becomes a later, supervised upgrade. Huey takes the target as a setting (`REFESTRAMUS_HUEY_FIRMWARE`) so the code does not change with it.
 
 ### Latest released versions, looked up 2026-11-21
 
@@ -273,6 +274,7 @@ No real device traffic, emulation or hardware acceptance was performed.
 | W14 | Confirmed documentation: native UDP metering on channel 3; exhaustive absence of OSC meter addresses not established |
 | W16–W19 | Not needed for released parser/file work. Known deferred action references recorded separately; no save/recall or complete-state command assumed |
 | W20/W20a | Confirmed JSON tree and omitted read-only objects, pp.260–263. Root metadata and snapshot.9 appear in the diagram. Current 3.1.2 format signature and numeric JSON encoding remain Unknown |
+| W20b | Confirmed from two private native exports, WING Rack firmware 3.0.5, 2026-12-06: `type` `snapshot.10`; `creator_fw` `3.0.5-0-g0c2b9d4a:release`; also `creator_version`, `created`, `active_show`, `active_scene`; `scopes` only in a scene saved with scope; mutes boolean; whole numbers written without `.0`. 3.1.2 format still Unknown |
 | W21 | Confirmed documentation, 3.1 manual; exact pages in direct ledger/protocol-evidence.md; hardware unverified |
 | W22 | Arithmetic only, not a measured supported polling rate |
 | W23 | Read Wing Tools Routing Diff, terms and entry page directly. Hosted service 3.1; controlled synthetic-file comparison not run. Comparison remains held |
@@ -304,7 +306,9 @@ promoted to hardware acceptance by a passing test.
 
 Owner answered H1: separate request/reply policy. Owner answered H2: allow a
 strict synthetic-only snapshot.9 format assumption with target metadata 3.1.2.
-`assumed_snapshot_9_for_synthetic_3_1_2` isolates this boundary; tests use assumed
+`synthetic_snapshot_guard` isolates this boundary. From 2026-12-06 it follows
+private 3.0.5 exports (`snapshot.10`, full build string, optional `scopes`,
+boolean mutes); the target firmware is the `REFESTRAMUS_HUEY_FIRMWARE` setting; tests use assumed
 in their names. This never promotes real/latest-format compatibility to Confirmed.
 Numeric regeneration uses only fully documented examples; general conversions
 remain Unknown under H3. JSON Pointer RFC 6901 sections 3–4 and 7 were read

@@ -221,7 +221,7 @@ Hardware acceptance criteria. Only the real Rack can meet these, under supervisi
 ## Assumptions
 
 - The console's OSC interface is as `research.md` reports. No row is Confirmed at the time of writing.
-- The target console runs the latest released firmware (`research.md`, version policy). Allow-list entries carry that exact number. Older firmware is not supported; the console is updated instead.
+- The target console runs the latest released firmware (`research.md`, version policy), unless the owner pins an installed version under that policy's exception. The target is one exact version, given by the `REFESTRAMUS_HUEY_FIRMWARE` setting, written exactly as the console writes `creator_fw` (default `3.0.5-0-g0c2b9d4a:release`, owner decision 2026-12-06). Allow-list entries carry the exact number their evidence came from.
 - The WING Rack's tree differs from the document's general description (W21). Nothing verified on another model counts for the Rack.
 - An emulator can find incompatibilities. It is not evidence about a real console.
 
