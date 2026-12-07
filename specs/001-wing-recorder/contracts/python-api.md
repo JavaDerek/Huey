@@ -9,7 +9,8 @@ snapshot paths or Snapshot objects. `ignore` contains literal JSON Pointers;
 `ignore_patterns` uses case-sensitive full-pointer fnmatchcase globs (* spans /).
 Inputs are not mutated; no network socket opens. ComparisonResult.to_dict()
 provides JSON-safe output including both identities, reason, warnings, counts,
-requested ignores, actual ignored identifiers and ordered differences. Missing
+requested ignores, actual ignored identifiers, ordered settings differences and
+`outside_settings` (metadata and scopes differences, which never set the status). Missing
 sides of added/removed differences are omitted; actual null is retained as null.
 
 The command refestramus-huey offers inspect, compare, plant and replay. Compare
@@ -20,10 +21,11 @@ No unreachable/device command or placeholder is implemented.
 
 Compatibility is checked before masking differences. Known-format synthetic inputs
 with differing model/firmware return not_comparable from metadata alone; no
-parameter values are compared. Both matching profiles must pass the unchanged H2
-synthetic snapshot.9/wing-rack/3.1.2 guard for success. Unknown format/provenance
-refuses. Owner answers C1/C2: integer/float representation changes are differences
-(including 1 versus 1.0); all-ignored inputs raise FileError and CLI status 6.
+parameter values are compared. Both matching profiles must pass the synthetic
+snapshot.10/wing-rack/target-firmware guard for success. Unknown format/provenance
+refuses. Owner answer H7 (superseding C1): numbers compare by value, booleans are
+never numbers, and differing values keep their written form. C2: all-ignored
+inputs raise FileError and CLI status 6.
 
 Output always warns that snapshots omit read-only objects, actual 3.1.2 schema
 compatibility is unverified and real console files contain private information.

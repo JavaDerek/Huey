@@ -314,8 +314,11 @@ def plant(source: Path | str, pointer: str, value: Any, output: Path | str) -> P
             raise FileError("Plant cannot change the required synthetic provenance marker")
     parent, key = _lookup(data, pointer)
     old = parent[key]
-    if isinstance(old, (dict, list)) or type(old) is not type(value):
-        raise FileError("Plant requires an existing scalar with exactly the same JSON type")
+    # Owner answer H7: a number may switch between whole and decimal form,
+    # as the console itself writes it; every other type must match exactly.
+    numbers = type(old) in (int, float) and type(value) in (int, float)
+    if isinstance(old, (dict, list)) or (type(old) is not type(value) and not numbers):
+        raise FileError("Plant requires an existing scalar with the same JSON type")
     if isinstance(value, float) and not math.isfinite(value):
         raise FileError("Plant value must be finite")
     parent[key] = value

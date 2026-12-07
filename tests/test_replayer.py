@@ -44,14 +44,17 @@ def test_exact_recorded_replies_against_independent_plain_socket_client(
     assert not server.running
 
 
-def test_snapshot_regenerates_documented_fader_and_string_reads(client):
+def test_snapshot_regenerates_documented_mute_fader_and_string_reads(client):
     with Replayer(FIXTURES / "synthetic.snap") as server:
         assert exchange(
             client, server.address, bytes.fromhex(VENDOR[1]["request"])
         ) == bytes.fromhex(VENDOR[1]["reply"])
+        assert exchange(
+            client, server.address, bytes.fromhex(VENDOR[2]["request"])
+        ) == bytes.fromhex(VENDOR[2]["reply"])
         name = exchange(client, server.address, encode_read("/ch/1/name"))
         assert parse_message(name).arguments == ("Synthetic channel",)
-        assert server.counters["regenerated"] == 2
+        assert server.counters["regenerated"] == 3
         assert all(e["mode"] == "regenerated" for e in server.events if e["event"] == "scheduled")
 
 
@@ -293,12 +296,23 @@ def test_discovery_identity_refuses_ambiguous_comma_fields(tmp_path):
         Replayer(file)
 
 
-def test_boolean_snapshot_mute_stays_silent_until_its_osc_form_is_evidenced(client):
-    """Snapshots store mute as true/false; the manual's OSC reply is "sfi" 0/1.
+def test_unmuted_snapshot_answers_with_the_documented_zero_reply(client, tmp_path):
+    """H6 (owner assumption): snapshot false is the manual's mute 0 reply."""
+    output = tmp_path / "unmuted.snap"
+    plant(FIXTURES / "synthetic.snap", "/ae_data/ch/1/mute", False, output)
+    with Replayer(output) as server:
+        reply = exchange(client, server.address, bytes.fromhex(VENDOR[2]["request"]))
+        assert parse_message(reply).arguments == ("0", 0.0, 0)
 
-    No document links the two, so nothing is guessed (QUESTIONS.md H6).
-    """
-    with Replayer(FIXTURES / "synthetic.snap") as server:
+
+def test_boolean_mute_mapping_applies_to_snapshots_only(client, tmp_path):
+    """Captures hold decoded OSC values; a boolean there is not evidence of 0/1."""
+    data = json.loads(CAPTURE.read_text())
+    data["values"]["/ch/1/mute"] = True
+    data["exchanges"] = []
+    path = tmp_path / "bool-capture.json"
+    path.write_text(json.dumps(data))
+    with Replayer(path) as server:
         client.sendto(bytes.fromhex(VENDOR[2]["request"]), server.address)
         with pytest.raises(socket.timeout):
             client.recvfrom(32768)

@@ -82,6 +82,12 @@ def _responses(source: Snapshot | Capture) -> tuple[dict[bytes, bytes], dict[byt
             if not isinstance(channel, dict):
                 raise FileError("Synthetic channel node must be an object")
             values = {"/ch/1/" + key: value for key, value in channel.items()}
+            mute = values.get("/ch/1/mute")
+            if type(mute) is bool:
+                # Owner answer H6: snapshots store mute as true/false; the manual's
+                # OSC replies are 1/0. An assumption until a supervised read
+                # confirms it. Snapshots only: capture values are decoded OSC.
+                values["/ch/1/mute"] = int(mute)
             exchanges, planted = [], set()
         else:
             values = source.data.get("values", {})

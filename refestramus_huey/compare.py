@@ -58,6 +58,7 @@ class ComparisonResult:
     ignore_patterns: tuple[str, ...]
     warnings: tuple[str, ...] = field(default_factory=warnings_for_target)
     reason: str | None = None
+    outside_settings: tuple[Difference, ...] = ()
 
     @property
     def ignored_count(self) -> int:
@@ -79,6 +80,7 @@ class ComparisonResult:
             "ignore_patterns": list(self.ignore_patterns),
             "ignored_identifiers": list(self.ignored_identifiers),
             "differences": [difference.to_dict() for difference in self.differences],
+            "outside_settings": [difference.to_dict() for difference in self.outside_settings],
             "warnings": list(self.warnings),
         }
 
@@ -119,6 +121,43 @@ def _terminals(data: Any, pointer: str = "") -> dict[str, Any]:
     if type(data) not in (str, int, float, bool, type(None), dict, list):
         raise FileError("Unsupported non-JSON value in snapshot")
     return {pointer: data}
+
+
+SETTINGS_SECTIONS = ("ae_data", "ce_data", "ae_globals", "ce_globals")
+
+
+def _is_number(value: Any) -> bool:
+    return type(value) in (int, float)
+
+
+def _same(old: Any, new: Any) -> bool:
+    """Owner answer H7: numbers compare by value; every other type stays exact.
+
+    The console writes whole numbers without ".0", so 0 and 0.0 are the same
+    setting. Booleans are never numbers here, although Python treats True as 1.
+    """
+    if _is_number(old) and _is_number(new):
+        return old == new
+    return type(old) is type(new) and old == new
+
+
+def _differences(previous: dict, current: dict, pointers: Iterable[str]) -> list[Difference]:
+    result = []
+    for pointer in pointers:
+        if pointer not in previous:
+            result.append(Difference(pointer, "added", after=current[pointer]))
+        elif pointer not in current:
+            result.append(Difference(pointer, "removed", before=previous[pointer]))
+        elif not _same(previous[pointer], current[pointer]):
+            result.append(Difference(pointer, "changed", previous[pointer], current[pointer]))
+    return result
+
+
+def _in_settings(pointer: str) -> bool:
+    return any(
+        pointer == "/" + section or pointer.startswith("/" + section + "/")
+        for section in SETTINGS_SECTIONS
+    )
 
 
 def _strings(values: Iterable[str], label: str) -> tuple[str, ...]:
@@ -194,7 +233,11 @@ def compare_snapshots(
                 if descendant.startswith(pointer + "/"):
                     del terminals[descendant]
             terminals[pointer] = value
-    identifiers = sorted(previous.keys() | current.keys())
+    every = sorted(previous.keys() | current.keys())
+    # Owner answer H8: only the settings sections decide the status. Metadata
+    # and scopes are reported separately, never as a settings change.
+    outside = tuple(_differences(previous, current, [p for p in every if not _in_settings(p)]))
+    identifiers = [pointer for pointer in every if _in_settings(pointer)]
     ignored = tuple(
         pointer for pointer in identifiers
         if pointer in exact or any(fnmatchcase(pointer, pattern) for pattern in patterns)
@@ -202,18 +245,9 @@ def compare_snapshots(
     remaining = sorted(set(identifiers) - set(ignored))
     if not remaining:
         raise FileError("Nothing left to compare after ignores")
-    differences = []
-    for pointer in remaining:
-        if pointer not in previous:
-            differences.append(Difference(pointer, "added", after=current[pointer]))
-        elif pointer not in current:
-            differences.append(Difference(pointer, "removed", before=previous[pointer]))
-        else:
-            old, new = previous[pointer], current[pointer]
-            if type(old) is not type(new) or old != new:
-                differences.append(Difference(pointer, "changed", old, new))
+    differences = _differences(previous, current, remaining)
     return ComparisonResult(
         status="different" if differences else "identical",
         differences=tuple(differences), ignored_identifiers=ignored,
-        compared_count=len(remaining), **identity,
+        compared_count=len(remaining), outside_settings=outside, **identity,
     )

@@ -86,11 +86,11 @@ def test_compare_cli_approved_numeric_and_all_ignored_rules(tmp_path, capsys, ca
     data = json.loads(FIXTURE.read_text())
     data["ae_data"]["ch"]["1"]["fdr"] = -144
     after.write_text(json.dumps(data))
-    assert main(["compare", str(FIXTURE), str(after)]) == 1
+    assert main(["compare", str(FIXTURE), str(after)]) == 0
     output = json.loads(capsys.readouterr().out)
-    assert output["differences"] == [
-        {"identifier": "/ae_data/ch/1/fdr", "kind": "changed", "before": -144.0, "after": -144}
-    ]
+    assert output["status"] == "identical"
+    assert output["differences"] == []
+    assert output["outside_settings"] == []
     assert main(["compare", str(FIXTURE), str(after), "--ignore-pattern", "*"]) == 6
     assert capsys.readouterr().out == ""
     assert "Nothing left to compare after ignores" in caplog.text

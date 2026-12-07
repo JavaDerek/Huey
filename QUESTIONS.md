@@ -68,7 +68,7 @@ libwing 1.0.6 metadata says MIT; its repository LICENSE is Apache-2.0. Options:
 obtain clarification before future reuse; choose another native library.
 Recommendation: no dependency for Tier A, because libwing implements no OSC.
 
-## C1 — Numeric representation in comparisons (answered 2026-11-21)
+## C1 — Numeric representation in comparisons (answered 2026-11-21; superseded by H7, 2026-12-06)
 
 JSON uses one number grammar; the existing decoded-evidence check preserves
 Python integer/float representation. Options: count 1 versus 1.0 as different,
@@ -85,7 +85,7 @@ success assertion without compared evidence. Answer: owner accepted the
 recommendation. Raise FileError with a clear nothing-left-to-compare message;
 CLI returns the existing file/validation failure status 6, never identical.
 
-## H6 — Boolean mute in snapshots versus OSC mute replies (open, 2026-12-06)
+## H6 — Boolean mute in snapshots versus OSC mute replies (answered 2026-12-06)
 
 Real 3.0.5 snapshots store `mute` as `true`/`false`. The manual's OSC example
 reply for `/ch/1/mute` is `sfi` with `"1"`, `1.0`, `1`. No document read so far
@@ -96,8 +96,11 @@ the documented `1` reply and `false` to `0`, as a named assumption until a
 supervised read confirms it; (b) wait for the 3.0.5 manual or a supervised read.
 Recommendation: (a), because both directions are printed in the manual and the
 mapping is the obvious one, marked as an assumption until confirmed on the rig.
+Answer: (a). Snapshot `true`/`false` maps to the documented `1`/`0` replies, for
+snapshots only; capture values are decoded OSC and are not converted. The
+mapping stays an assumption until a supervised read confirms it.
 
-## H7 — Numbers change JSON type with their value (open, 2026-12-06)
+## H7 — Numbers change JSON type with their value (answered 2026-12-06)
 
 In the real 3.0.5 exports, faders read `-0.200000763` (float) on one channel and
 `0` or `-144` (integer) on others. The console appears to drop `.0` from whole
@@ -107,8 +110,11 @@ same JSON type, so it cannot plant `-20.5` into a fader saved as `-144`. Options
 value, and let `plant` swap between integer and float for numeric leaves.
 Recommendation: (b). A fader moved from -0.5 to 0 is a real change; one saved as
 `0` against `0.0` is not, and real files will produce exactly that.
+Answer: (b). Numbers compare by value; booleans and strings stay exact. A
+difference shows both values as written. `plant` may switch a number between
+whole and decimal form. This supersedes C1.
 
-## H8 — Default comparison scope (open, 2026-12-06)
+## H8 — Default comparison scope (answered 2026-12-06)
 
 Two saves of one scene in the real exports differ only in `created`,
 `active_scene` and an added `scopes` section. Today Huey reports those as
@@ -116,3 +122,6 @@ differences unless ignored (README shows how). Options: (a) keep comparing the
 whole file; (b) compare settings sections only by default (`ae_data`, `ce_data`,
 `ae_globals`, `ce_globals`) and show metadata and scopes separately.
 Recommendation: (b), so "no settings changed" is the plain answer for that case.
+Answer: (b). Only the settings sections decide the status and the counts;
+differences elsewhere are listed under `outside_settings`. Ignores apply to
+settings.

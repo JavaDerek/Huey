@@ -172,3 +172,19 @@ def test_plant_cannot_claim_to_change_the_required_synthetic_marker(tmp_path):
     with pytest.raises(FileError, match="synthetic"):
         plant(FIXTURE, "/creator_sn", "REAL", output)
     assert not output.exists()
+
+
+@pytest.mark.parametrize("value", [-12, -20.5])
+def test_plant_may_switch_a_number_between_whole_and_decimal_form(tmp_path, value):
+    """H7: the console writes -144 or -0.2 for the same kind of leaf."""
+    output = tmp_path / "out.snap"
+    plant(FIXTURE, "/ae_data/ch/1/fdr", value, output)
+    assert load_snapshot(output).get("/ae_data/ch/1/fdr") == value
+    record = json.loads(output.with_name(output.name + ".plant.json").read_text())
+    assert record["changes"] == [{"pointer": "/ae_data/ch/1/fdr", "old": -144.0, "new": value}]
+
+
+@pytest.mark.parametrize("value", [True, "1", None])
+def test_plant_into_a_number_still_refuses_non_numbers(tmp_path, value):
+    with pytest.raises(FileError, match="type"):
+        plant(FIXTURE, "/ae_data/ch/1/fdr", value, tmp_path / "out.snap")

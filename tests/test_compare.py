@@ -185,7 +185,8 @@ def test_object_order_unmatched_ignores_and_snapshot_object_defensive_copy(pair)
 
 def test_name_difference_warned_and_still_reported(pair):
     result = compare_snapshots(*pair(None, {"creator_name": "Other synthetic"}))
-    assert entries(result) == [
+    assert result.status == "identical"
+    assert result.to_dict()["outside_settings"] == [
         {"identifier": "/creator_name", "kind": "changed",
          "before": "Synthetic", "after": "Other synthetic"}
     ]
@@ -216,8 +217,16 @@ def test_invalid_ignore_forms_refuse(kwargs):
         compare_snapshots(FIXTURE, FIXTURE, **kwargs)
 
 
-@pytest.mark.parametrize("before,after", [(1, 1.0), (1.0, 1), (1, 2.0), (2.0, 1)])
-def test_owner_approved_numeric_representation_is_different(pair, before, after):
+@pytest.mark.parametrize("before,after", [(1, 1.0), (1.0, 1), (0, -0.0), (-144, -144.0)])
+def test_owner_approved_numbers_compare_by_value(pair, before, after):
+    """H7: the console writes whole numbers without .0, so 0 and 0.0 are equal."""
+    result = compare_snapshots(*pair({"ae_data": {"x": before}}, {"ae_data": {"x": after}}))
+    assert result.status == "identical"
+    assert entries(result) == []
+
+
+@pytest.mark.parametrize("before,after", [(1, 2.0), (2.0, 1), (-0.5, 0), (0, 0.000001)])
+def test_numbers_that_differ_in_value_keep_their_written_form(pair, before, after):
     result = compare_snapshots(*pair({"ae_data": {"x": before}}, {"ae_data": {"x": after}}))
     assert result.status == "different"
     assert result.exit_code == 1
@@ -243,11 +252,16 @@ def test_snapshot_object_cannot_bypass_json_validation(value):
 
 
 def test_same_settings_saved_with_scopes_differ_only_in_metadata_and_scopes():
-    """Mirrors a real pair: one scene saved twice, the second time with scopes."""
+    """Mirrors a real pair: one scene saved twice, the second time with scopes.
+
+    H8: settings sections decide the status; the rest is listed separately.
+    """
     scoped = FIXTURE.parent / "synthetic-scoped.snap"
     result = compare_snapshots(FIXTURE, scoped)
-    assert result.status == "different"
-    assert entries(result) == [
+    assert result.status == "identical"
+    assert result.exit_code == 0
+    assert entries(result) == []
+    assert result.to_dict()["outside_settings"] == [
         {"identifier": "/active_scene", "kind": "changed",
          "before": "I:/synthetic.snap", "after": "U:/synthetic.snap"},
         {"identifier": "/created", "kind": "changed",
@@ -255,7 +269,23 @@ def test_same_settings_saved_with_scopes_differ_only_in_metadata_and_scopes():
         {"identifier": "/scopes/bus", "kind": "added", "after": "+"},
         {"identifier": "/scopes/ch", "kind": "added", "after": "+"},
     ]
-    settings_only = compare_snapshots(
-        FIXTURE, scoped, ignore=["/active_scene", "/created"], ignore_patterns=["/scopes/*"]
-    )
-    assert settings_only.status == "identical"
+    assert result.compared_count == compare_snapshots(FIXTURE, FIXTURE).compared_count
+    assert all(not d.identifier.startswith("/scopes") for d in result.differences)
+
+
+def test_settings_change_alongside_metadata_change_is_reported_once_in_each_list(pair):
+    before, after = pair(None, {"created": "later", "ae_data": {"ch": {"1": {
+        "name": "Synthetic channel", "mute": False, "fdr": -144.0}}, "bus": {"1": {
+        "name": "Synthetic bus", "mute": False}}}})
+    result = compare_snapshots(before, after)
+    assert result.status == "different"
+    assert entries(result) == [
+        {"identifier": "/ae_data/ch/1/mute", "kind": "changed", "before": True, "after": False}
+    ]
+    assert [d["identifier"] for d in result.to_dict()["outside_settings"]] == ["/created"]
+
+
+def test_metadata_is_not_counted_as_compared_settings(pair):
+    result = compare_snapshots(*pair())
+    # Five fixture leaves plus the three empty sections (ce_data and both globals).
+    assert result.compared_count == 8

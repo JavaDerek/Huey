@@ -36,12 +36,8 @@ REFESTRAMUS_HUEY_FIRMWARE=3.1.2 refestramus-huey inspect my-synthetic.snap
 ### Comparing two saves of the same scene
 
 Two saves of one scene can differ in `created`, `active_scene` and an added
-`scopes` section while every setting is the same. To compare settings only:
-
-```bash
-refestramus-huey compare a.snap b.snap --ignore /created --ignore /active_scene \
-  --ignore-pattern '/scopes/*'
-```
+`scopes` section while every setting is the same. That comparison reports
+`identical`, with those three listed under `outside_settings`.
 
 ## Install and use
 
@@ -76,10 +72,13 @@ even when an ignore would hide those fields.
 
 Comparison exit statuses: 0 identical saved settings, 1 differences, 3 not
 comparable, 6 file/validation failure; command syntax errors use 2. Identity
-differences and snapshot-coverage limits are printed in every result. Owner
-decisions C1/C2 in QUESTIONS.md preserve integer-versus-float representation:
-`1` and `1.0` count as different. An ignore list that excludes everything refuses
-with a clear nothing-left-to-compare error (status 6).
+differences and snapshot-coverage limits are printed in every result. Only the
+settings sections (`ae_data`, `ce_data`, `ae_globals`, `ce_globals`) decide the
+status; differences elsewhere (`created`, `active_scene`, `creator_name`,
+`scopes`) are listed under `outside_settings` (H8). Numbers compare by value, so
+`0` and `0.0` are the same setting; booleans are never numbers (H7). An ignore
+list that excludes every setting refuses with a clear nothing-left-to-compare
+error (status 6).
 
 ```python
 from refestramus_huey import compare_snapshots
@@ -128,7 +127,8 @@ No live recorder or console client is included.
 Recorded replies are returned byte for byte. Regenerated replies are logged as
 `regenerated`: they express this implementation's understanding, not observed
 console behavior. Only documented complete conversions are supplied: channel 1
-string name, mute 0/1 and exact channel-1 fader examples -144.0, -1.0, 3.0 and 4.0. Other numeric regeneration is
+string name, mute 0/1 (from a snapshot, `true`/`false` maps to 1/0: an owner
+assumption, H6, until a supervised read confirms it) and exact channel-1 fader examples -144.0, -1.0, 3.0 and 4.0. Other numeric regeneration is
 blocked on H3; unavailable reads stay silent and are logged. No general fader
 normalisation is guessed.
 

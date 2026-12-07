@@ -31,7 +31,8 @@ descendants. Known synthetic model/firmware mismatch returns 3 before ignores.
 Unknown format or non-synthetic provenance returns file error 6.
 
 All results warn about read-only objects omitted from snapshots, privacy and the
-unverified actual 3.1.2 schema. Owner answers C1/C2: 1 versus 1.0 is different;
-all-ignored requests refuse with status 6. Both matching
+unverified real-file compatibility. Owner answers H7/H8 (superseding C1): numbers
+compare by value; only settings sections decide the status. C2: all-ignored
+requests refuse with status 6. Both matching
 profiles must still satisfy the H2 guard; incompatible metadata never admits new
 profiles for successful comparison, inspection or replay.

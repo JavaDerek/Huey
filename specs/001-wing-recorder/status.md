@@ -76,3 +76,12 @@ the build-string setting and a same-scene/different-save pair. 188 tests pass,
 90.07% coverage, Ruff check clean. The real export is still refused, only on
 its serial marker. Open: H6 (mute replies from boolean snapshots, now silent),
 H7 (integer/float by value), H8 (default comparison scope).
+
+## H6–H8 answered — 2026-12-06
+
+The owner chose the recommended option for each. H6: snapshot mutes map to the
+documented 1/0 OSC replies (snapshots only; an assumption until a supervised
+read). H7: numbers compare by value and plant may switch whole/decimal form;
+supersedes C1. H8: only settings sections decide the comparison status;
+metadata and scopes are listed under `outside_settings`. Tests first; 200 tests
+pass, 90.18% coverage, Ruff check clean.
